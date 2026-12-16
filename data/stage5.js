@@ -330,9 +330,12 @@ btn.pack(pady=8)
 window.mainloop()`,
       localLabNote:
         '<strong>🪟 Live Simulator + VSCode Local Lab:</strong> Click <strong>▶ Run Code</strong> to launch a live clickable Tkinter preview right in your browser! Want to run it as a real Mac/Windows desktop window? Click <strong>📋 Copy</strong>, paste into VSCode as <code>app.py</code>, and run <code>python3 app.py</code>!',
+      proTip:
+        '<strong>⚠️ #1 Tkinter Gotcha — NO Parentheses on <code>command=</code>!</strong><br/>' +
+        'Write <code>command=say_hello</code> (just the function\'s name). If you accidentally write <code>command=say_hello()</code>, Python calls it <em>immediately</em> while building the button instead of waiting for a click!',
       takeaways: [
+        '<strong>Pass the function name WITHOUT parentheses (<code>command=my_func</code>)</strong>, otherwise it runs immediately instead of waiting for a click!',
         'Don\'t forget to call <code>.pack()</code> on every widget—otherwise it stays invisible!',
-        'Pass function names to <code>command=my_func</code> WITHOUT parentheses (not <code>my_func()</code>!).',
         '<code>label.config(text="New text")</code> updates a Label live after the window opens.'
       ]
     },
@@ -497,6 +500,7 @@ window.mainloop()`,
         '<strong>💡 Interactive Preview Tip:</strong> After clicking <strong>▶ Run Code</strong>, click inside the input box in the Tkinter Preview window, type a value, and click your button!',
       takeaways: [
         '<code>my_entry.get()</code> returns the current text typed into an Entry box.',
+        'Remember: wire buttons with <code>command=my_func</code> (no parentheses <code>()</code>!).',
         'Always validate numeric Entry text with <code>try / except ValueError</code> so bad typing shows a friendly message instead of crashing.',
         '<code>my_entry.delete(0, tk.END)</code> clears the input box after submitting!'
       ]
@@ -639,9 +643,14 @@ assert "Zoe" in greeting_lbl.cget("text"), f"greeting_lbl should include 'Zoe', 
         status_lbl.config(text="⚠️ Enter a whole number!")`,
       localLabNote:
         '<strong>💻 VSCode Local Lab:</strong> After testing in our browser GUI simulator, click <strong>📋 Copy</strong>, save as <code>my_gui_app.py</code> in VSCode, and run <code>python3 my_gui_app.py</code> to show off your real desktop app to family & friends!',
+      proTip:
+        '<strong>🔗 Updating State Inside Button Callbacks (Avoid <code>UnboundLocalError</code>!):</strong><br/>' +
+        'If your button callback changes a top-level counter like <code>tries += 1</code>, Python needs <code>global tries</code> at the top of the function—otherwise Python thinks <code>tries</code> is a brand-new empty local variable and raises <code>UnboundLocalError</code>!<br/>' +
+        '<strong>OOP Bridge (Lessons 25–26):</strong> Even cleaner! In larger apps, wrap your window in a class (<code>class GuessingApp:</code>) and store <code>self.secret</code> and <code>self.tries</code> on <code>self</code>—then every method can update <code>self.tries += 1</code> with zero <code>global</code> keywords!',
       takeaways: [
         'Use <code>try/except ValueError</code> in every numeric GUI callback.',
-        'Change label color with <code>fg="green"</code> / <code>fg="red"</code> for instant visual feedback!',
+        'When modifying a top-level counter inside a callback, declare <code>global tries</code> (or store it as <code>self.tries</code> inside an OOP class!).',
+        'Pass callback names WITHOUT parentheses (<code>command=check_guess</code>).',
         'Add a "New Game" / "Reset" button so users can replay without reopening the window.'
       ]
     },
@@ -668,7 +677,7 @@ feedback_lbl = tk.Label(window, text="Type a guess and click Check!", font=("Ari
 feedback_lbl.pack(pady=8)
 
 def check_guess():
-    global tries
+    global tries  # Needed to update top-level tries (or use self.tries in a class!)
     try:
         g = int(guess_entry.get())
         tries += 1
@@ -814,15 +823,20 @@ assert len(result_lbl.cget("text")) > 0
         'Imagine sorting a messy hand of numbered game cards! <strong>Bubble Sort</strong> walks down the line swapping side-by-side neighbors whenever they are out of order (so big numbers "bubble" to the end). <strong>Selection Sort</strong> scans the whole pile for the smallest card and swaps it into the front spot!',
       explanation: [
         'Welcome to your <strong>Final Capstone (Lesson 30)</strong>! Every major app—leaderboards, high scores, search results—depends on <strong>Sorting Algorithms</strong>.',
-        '1. <strong>Python\'s Built-In Shortcut:</strong> <code>sorted(scores, reverse=True)</code> sorts instantly! You can even sort a list of player tuples/dicts using a <code>key=</code> function.',
-        '2. <strong>Under the Hood (Computer Science!):</strong> Writing <strong>Bubble Sort</strong> and <strong>Selection Sort</strong> yourself teaches you how computers actually organize data step by step. Try the <strong>Interactive Sorting Visualizer</strong> on the right to watch every comparison and swap animate live!'
+        '1. <strong>Python\'s 1-Line Swap Trick:</strong> Before sorting, meet Python\'s cleanest shortcut! Instead of juggling a 3rd temporary variable, you can swap two list items in one line: <code>arr[j], arr[j + 1] = arr[j + 1], arr[j]</code>.',
+        '2. <strong>Python\'s Built-In Shortcut:</strong> <code>sorted(scores, reverse=True)</code> sorts instantly! You can even sort a list of player tuples/dicts using a <code>key=</code> function.',
+        '3. <strong>Under the Hood (Computer Science!):</strong> Writing <strong>Bubble Sort</strong> and <strong>Selection Sort</strong> yourself teaches you how computers organize data step by step. Try the <strong>Interactive Sorting Visualizer</strong> on the right to watch every comparison and swap animate live!'
       ],
-      syntaxLabel: 'sorted(), Bubble Sort & Selection Sort',
-      syntaxCode: `# 1. Python built-in sorted()
+      syntaxLabel: '1-Line Swap Trick, sorted(), and Bubble Sort',
+      syntaxCode: `# 0. Python's 1-Line Swap Trick (no temp variable needed!)
+cards = [9, 3]
+cards[0], cards[1] = cards[1], cards[0]  # cards is now [3, 9]!
+
+# 1. Python built-in sorted()
 leaderboard = [("Aria", 920), ("Kai", 1450), ("Nova", 1180)]
 ranked = sorted(leaderboard, key=lambda p: p[1], reverse=True)
 
-# 2. Bubble Sort (ascending)
+# 2. Bubble Sort (ascending) using the 1-line swap!
 def bubble_sort(nums):
     arr = nums.copy()
     n = len(arr)

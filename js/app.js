@@ -584,7 +584,7 @@ class PythonAcademyApp {
 
     if (this.currentStep === 0) {
       // STEP 1: CONCEPT BITE (LEARN)
-      const { analogyTitle, analogyText, explanation, syntaxLabel, syntaxCode, takeaways, localLabNote } = lesson.learn;
+      const { analogyTitle, analogyText, explanation, syntaxLabel, syntaxCode, takeaways, proTip, localLabNote } = lesson.learn;
       container.innerHTML = `
         <h2>💡 Concept Bite</h2>
         <div class="analogy-card">
@@ -596,6 +596,7 @@ class PythonAcademyApp {
           <span class="syntax-box-label">${this._escapeHtml(syntaxLabel || 'Python Syntax')}</span>
           <pre>${this._escapeHtml(syntaxCode)}</pre>
         </div>
+        ${proTip ? `<div class="callout-tip">${proTip}</div>` : ''}
         ${localLabNote ? `<div class="callout-lab">${localLabNote}</div>` : ''}
         <h3>✨ Key Takeaways</h3>
         <ul>
@@ -630,12 +631,13 @@ class PythonAcademyApp {
       container.querySelector('#runFromGuideBtn').addEventListener('click', () => this.handleRunCode());
     } else if (this.currentStep === 2) {
       // STEP 3: INTERACTIVE CODING CHALLENGE (PRACTICE)
-      const { title, instructions, requirements, hints, solution } = lesson.practice;
+      const { title, instructions, requirements, hints, solution, beforeNote } = lesson.practice;
       const prog = this.store.getLessonProg(lesson.id);
       const canShowSolution = this.store.state.teacherMode || (prog.attempts || 0) >= 1 || prog.practiceDone;
 
       container.innerHTML = `
         <h2>🛠️ Coding Challenge: ${this._escapeHtml(title)}</h2>
+        ${beforeNote ? `<div class="callout-tip">${beforeNote}</div>` : ''}
         <div class="mission-card">
           <div class="mission-card-header">🎯 Mission Brief</div>
           <p style="margin-bottom:8px;">${instructions}</p>

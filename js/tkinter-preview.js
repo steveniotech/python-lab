@@ -187,6 +187,9 @@ class Label(_Widget):
 
 class Button(_Widget):
     def __init__(self, master=None, **kwargs):
+        cmd = kwargs.get("command", None)
+        if cmd is not None and not callable(cmd):
+            print("⚠️ Tkinter Tip: Pass the function name WITHOUT () to command= (e.g. command=my_func).")
         super().__init__("Button", master, **kwargs)
 
 class Frame(_Widget):

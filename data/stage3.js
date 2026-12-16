@@ -135,6 +135,10 @@ assert "TestHero" in out and "Laser" in out, "battle_cry(hero, power) must print
 
 temp_f = c_to_f(20)
 print(f"20°C is {temp_f}°F!")  # 20°C is 68.0°F!`,
+      proTip:
+        '<strong>⚖️ <code>print()</code> vs. <code>return</code> — Know the Difference!</strong><br/>' +
+        '• <strong><code>print(x)</code></strong> only shows <code>x</code> on the screen for <em>humans</em> to read. To Python code, a function with no <code>return</code> hands back <code>None</code> (empty!), so <code>total = show_double(5) + 1</code> crashes!<br/>' +
+        '• <strong><code>return x</code></strong> hands the actual value back to your <em>code</em> so you can save it in a variable, do more math, or plug it into an f-string: <code>total = make_double(5) + 1</code> → <code>11</code>!',
       takeaways: [
         '<code>return</code> sends a value back to the caller so it can be stored or reused.',
         '<code>print()</code> only shows text on screen; it returns <code>None</code>.',
@@ -178,6 +182,11 @@ else:
     },
     practice: {
       title: '[Project #2A] Build 3 Converter Functions',
+      beforeNote:
+        '<strong>🔍 Quick Reminder — <code>print()</code> vs. <code>return</code>:</strong><br/>' +
+        '• <code>def bad(c): print(c * 9 / 5 + 32)</code> → displays on screen, gives <code>None</code> back to your code.<br/>' +
+        '• <code>def c_to_f(c): return (c * 9 / 5) + 32</code> → hands the number back so <code>temp = c_to_f(100)</code> stores <code>212.0</code>!<br/>' +
+        'Use <code>return</code> inside all three converter functions below.',
       instructions:
         'Create three reusable converter functions that <code>return</code> the converted values (do not just print them—return them so our automated tester can test multiple inputs!).',
       requirements: [
@@ -388,29 +397,31 @@ assert has_luna is True, "has_luna should be True."
         'Think of Hangman like a TV game show board! At the start, every letter of the secret word is hidden behind an underscore tile: <code>_ _ _ _ _ _</code>. Every time a player guesses a letter, we check each spot—if it matches, we flip that tile over!',
       explanation: [
         'In <strong>Project #2B</strong>, we store the secret word (e.g., <code>"python"</code>) and a list of <code>guessed_letters = []</code>.',
-        'To display the hidden word cleanly, write a helper function <code>display_word(secret, guessed)</code> that builds a string: for each letter in <code>secret</code>, show the letter if it is in <code>guessed</code>, otherwise show <code>"_"</code>!',
-        'If the player guesses a letter NOT in <code>secret</code>, subtract 1 from <code>lives</code>. If no <code>"_"</code> remain, they win!'
+        '<strong>String-Building Accumulator Pattern:</strong> Just like adding numbers into <code>total = 0</code> in Stage 2, you can build a display string piece by piece! Start with an empty string <code>display = ""</code>, loop through every letter <code>ch</code> in <code>secret</code>, and glue on <code>ch + " "</code> if it was guessed, or <code>"_ "</code> if it is still hidden (then call <code>.strip()</code> to trim the trailing space).',
+        'You can also collect each letter or <code>"_"</code> into a list and join them with <code>" ".join(shown)</code>—both give the exact same board! If the player guesses a letter NOT in <code>secret</code>, subtract 1 from <code>lives</code>. If no <code>"_"</code> remain, they win!'
       ],
-      syntaxLabel: 'Revealing Matched Letters Helper',
+      syntaxLabel: 'String-Building Accumulator Pattern for Hangman',
       syntaxCode: `def display_word(secret, guessed):
-    shown = []
-    for ch in secret:
+    display = ""                 # Start with an empty string
+    for ch in secret:            # Check every letter one by one
         if ch in guessed:
-            shown.append(ch)
+            display += ch + " "  # Reveal matched letter
         else:
-            shown.append("_")
-    return " ".join(shown)
+            display += "_ "      # Hide unguessed letter
+    return display.strip()       # Remove the extra space at the end
 
 print(display_word("python", ["p", "o"]))  # p _ _ _ o _`,
+      proTip:
+        '<strong>🧩 Alternative List + Join Pattern:</strong> Prefer lists? Build <code>shown = []</code>, append <code>ch</code> or <code>"_"</code> inside the loop, and return <code>" ".join(shown)</code>. Both patterns work great!',
       takeaways: [
-        '<code>" ".join(my_list)</code> glues a list of characters together with spaces in between.',
-        'Check <code>if guess in guessed:</code> to prevent losing lives for duplicate guesses!',
-        'Breaking a game into helper functions keeps your main loop super readable.'
+        'The <strong>string accumulator</strong> (<code>display = ""</code> + <code>display += ...</code>) builds custom text step-by-step inside a <code>for</code> loop.',
+        '<code>display.strip()</code> or <code>" ".join(my_list)</code> keeps spaces neat between letters without trailing blanks.',
+        'Check <code>if guess in guessed:</code> to prevent losing lives for duplicate guesses!'
       ]
     },
     explore: {
       intro:
-        'Play a full round of Terminal Hangman! Try guessing letters like <code>a</code>, <code>e</code>, <code>o</code>, <code>p</code>, <code>t</code>, <code>n</code>.',
+        'Play a full round of Terminal Hangman! Watch how <code>get_board()</code> uses the string-building accumulator loop to uncover letters as you guess <code>a</code>, <code>e</code>, <code>o</code>, <code>p</code>, <code>t</code>, <code>n</code>.',
       starterCode: `import random
 
 words = ["python", "robot", "galaxy", "coding", "wizard"]
@@ -418,8 +429,15 @@ secret = random.choice(words)
 guessed = []
 lives = 6
 
+# String-building accumulator: builds e.g. "p _ _ _ o _"
 def get_board(word, guesses):
-    return " ".join([ch if ch in guesses else "_" for ch in word])
+    display = ""
+    for ch in word:
+        if ch in guesses:
+            display += ch + " "
+        else:
+            display += "_ "
+    return display.strip()
 
 print("🪢 === WELCOME TO PYTHON HANGMAN ===")
 
@@ -477,7 +495,7 @@ print(reveal_word("python", ["p", "o"]))
 print("Won yet?", is_won("cat", ["c", "a", "t"]))
 `,
       hints: [
-        'In <code>reveal_word</code>: create <code>result = []</code>, loop <code>for ch in secret:</code>, append <code>ch</code> if <code>ch in guessed</code> else <code>"_"</code>, then <code>return " ".join(result)</code>.',
+        'String accumulator way: start <code>display = ""</code>, loop <code>for ch in secret:</code>, add <code>ch + " "</code> if <code>ch in guessed</code> else <code>"_ "</code>, and <code>return display.strip()</code>. (Or append to a list and return <code>" ".join(result)</code>!)',
         'In <code>is_won</code>: loop <code>for ch in secret:</code> and if <code>ch not in guessed: return False</code>; after the loop <code>return True</code>!'
       ],
       solution: `def reveal_word(secret, guessed):
@@ -665,24 +683,38 @@ assert len(prices) == 4, "prices should have 4 items."
       analogyText:
         'Real shops like Lego or GameStop need to know TWO things about every product: its <strong>price</strong> and how many are in <strong>stock</strong>. By putting a mini-dictionary inside a big dictionary, each product holds both facts neatly!',
       explanation: [
-        'In <strong>Project #3</strong>, our store inventory maps each item name to a dictionary with <code>"price"</code> and <code>"stock"</code>:',
+        'In <strong>Project #3</strong>, our store inventory uses a <strong>nested dictionary</strong> (a dictionary inside a dictionary!) so each product stores both its <code>"price"</code> and <code>"stock"</code>:',
         '<code>inventory = {"apple": {"price": 1.5, "stock": 10}}</code>',
         'To compute the <strong>total store value</strong>, loop over <code>inventory.items()</code> and add <code>info["price"] * info["stock"]</code> into an accumulator!'
       ],
-      syntaxLabel: 'Nested Inventory Dictionary',
+      syntaxLabel: '2-Step Double-Bracket Breakdown & Total Value',
       syntaxCode: `inventory = {
     "notebook": {"price": 3.0, "stock": 10},
     "marker": {"price": 1.5, "stock": 20}
 }
+
+# 2-Step Double-Bracket Lookup:
+# Step 1 (Outer drawer): grab the item's mini-dictionary
+nb_info = inventory["notebook"]      # {"price": 3.0, "stock": 10}
+# Step 2 (Inner label): grab the price inside it
+nb_price = nb_info["price"]          # 3.0
+
+# Shortcut combining Step 1 + Step 2 in one line:
+print(inventory["notebook"]["price"])  # 3.0
 
 # Total value = (3.0 * 10) + (1.5 * 20) = 60.0
 total_value = 0
 for name, info in inventory.items():
     total_value += info["price"] * info["stock"]
 print(f"Total Store Value: \${total_value:.2f}")`,
+      proTip:
+        '<strong>🗄️ Reading Double Brackets Left-to-Right:</strong> Whenever you see <code>inventory["apple"]["price"]</code>, read it in 2 calm steps:<br/>' +
+        '<strong>Step 1:</strong> <code>inventory["apple"]</code> opens the <code>"apple"</code> folder → <code>{"price": 1.5, "stock": 10}</code>.<br/>' +
+        '<strong>Step 2:</strong> <code>["price"]</code> pulls the <code>"price"</code> tag right out of that folder → <code>1.5</code>!',
       takeaways: [
+        'Read double brackets left-to-right: <code>inventory[item_name]["price"]</code> opens the item first, then its price.',
         'Nested dictionaries let each item store multiple attributes (like price AND stock).',
-        'Before selling an item, check that it exists AND has enough stock (<code>info["stock"] >= qty</code>).',
+        'Before selling an item, check that it exists AND has enough stock (<code>inventory[item]["stock"] >= qty</code>).',
         '<code>:.2f</code> inside an f-string formats money cleanly to 2 decimal places (like <code>$12.50</code>)!'
       ]
     },
@@ -695,6 +727,11 @@ inventory = {
     "keyboard": {"price": 45.0, "stock": 3},
     "usb": {"price": 10.0, "stock": 12}
 }
+
+# Quick 2-step lookup preview:
+# inventory["mouse"] -> {"price": 25.0, "stock": 4}
+# inventory["mouse"]["price"] -> 25.0
+print("Sample lookup — mouse price:", inventory["mouse"]["price"])
 
 def store_value(inv):
     total = 0.0

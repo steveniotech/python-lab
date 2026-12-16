@@ -132,17 +132,20 @@ while energy > 0:
     print(f"Running! Energy left: {energy}")
     energy -= 1
 
-# Sentinel loop using break
+# Sentinel loop using break (note .lower()!)
 while True:
-    cmd = input("Type a command (or 'stop'): ")
+    cmd = input("Type a command (or 'stop'): ").lower()
     if cmd == "stop":
         print("Goodbye!")
         break
     print(f"Executing: {cmd}")`,
+      proTip:
+        '<strong>💡 Pro Tip — Case-Insensitive Sentinel Words:</strong> Users often type <code>"Stop"</code> or <code>"STOP"</code> by accident! Adding <code>.lower()</code> onto <code>input("...").lower()</code> turns any capitalization into lowercase <code>"stop"</code> so your <code>if cmd == "stop":</code> check works every single time.',
       takeaways: [
         'Use <code>while</code> when you don\'t know ahead of time how many repeats you need.',
         '<code>break</code> immediately jumps out of the loop.',
-        'Always make sure a <code>while</code> loop can eventually stop!'
+        'Always make sure a <code>while</code> loop can eventually stop!',
+        'Chain <code>.lower()</code> onto <code>input()</code> so typing <code>"Stop"</code> or <code>"STOP"</code> still triggers your sentinel <code>break</code>.'
       ]
     },
     explore: {
@@ -152,7 +155,7 @@ while True:
 attempts = 0
 
 while True:
-    guess = input("Enter secret password (hint: python): ")
+    guess = input("Enter secret password (hint: python): ").lower()
     attempts += 1
     if guess == "python":
         print(f"🔓 Vault unlocked in {attempts} tries!")

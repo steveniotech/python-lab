@@ -460,10 +460,13 @@ elif score >= 70:
     print("Grade: C — Keep going!")
 else:
     print("Keep practicing, you got this!")`,
+      proTip:
+        '<strong>💡 Pro Tip — Case-Insensitive Input:</strong> In Python, <code>"YES" == "yes"</code> is <code>False</code> because capital letters are different! Add <code>.lower()</code> right onto <code>input()</code>—like <code>answer = input("Play? (yes/no): ").lower()</code>—so typing <code>"YES"</code>, <code>"Yes"</code>, or <code>"yes"</code> all match <code>"yes"</code>! (We will explore even more string tricks in Lesson 10!)',
       takeaways: [
         'Always put a colon <code>:</code> at the end of <code>if</code>, <code>elif</code>, and <code>else</code> lines.',
         'Indent the code under each branch by 4 spaces.',
-        'Use <code>==</code> to compare two values (never single <code>=</code> inside an <code>if</code>!).'
+        'Use <code>==</code> to compare two values (never single <code>=</code> inside an <code>if</code>!).',
+        'Use <code>input("...").lower()</code> when comparing text answers so uppercase typing never trips up your <code>if</code> check!'
       ]
     },
     explore: {

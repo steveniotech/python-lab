@@ -392,35 +392,46 @@ assert "Hero: Aria" in saved_text and "Gold: 500" in saved_text, "saved_text mus
     learn: {
       analogyTitle: 'The Coder\'s Swiss Army Knife',
       analogyText:
-        'Python comes "batteries included"—a huge <strong>Standard Library</strong> of built-in tools like a calendar (<code>datetime</code>) and a file checker (<code>os.path.exists()</code>). Plus, <strong>List Comprehensions</strong> let you build new lists in one super-clean line!',
+        'Python comes "batteries included"—a huge <strong>Standard Library</strong> of built-in tools like a calendar (<code>datetime</code>), a file checker (<code>os.path.exists()</code>), and a dictionary saver (<code>json</code>). Plus, <strong>List Comprehensions</strong> let you build new lists in one super-clean line!',
       explanation: [
         '<strong>List Comprehension</strong> turns a 3-line <code>for</code> loop into one expressive line: <code>squares = [n * n for n in range(1, 6)]</code> → <code>[1, 4, 9, 16, 25]</code>! You can even add a filter: <code>[n for n in nums if n > 10]</code>.',
         '<strong><code>datetime</code></strong>: grab today\'s date and time with <code>datetime.datetime.now()</code>.',
-        '<strong><code>os.path.exists("save.txt")</code></strong>: returns <code>True</code> if a file already exists, so your game knows whether to Load a saved game or start a New Game!'
+        '<strong><code>os.path.exists("save.txt")</code></strong>: returns <code>True</code> if a file already exists, so your game knows whether to Load a saved game or start a New Game!',
+        '<strong><code>json</code></strong>: converts Python dictionaries &amp; lists into clean text (and back!) using <code>json.dumps()</code> / <code>json.loads()</code> for strings, or <code>json.dump(data, f)</code> / <code>json.load(f)</code> for files—super handy for saving game worlds in Lesson 24!'
       ],
-      syntaxLabel: 'Comprehensions, datetime & os.path.exists()',
+      syntaxLabel: 'Comprehensions, datetime, os.path.exists() & json',
       syntaxCode: `import os
 import datetime
+import json
 
-# List comprehension with filter
+# 1. List comprehension with filter
 nums = [3, 8, 12, 5, 20]
 big_doubled = [n * 2 for n in nums if n >= 10]
 print("Big doubled:", big_doubled)  # [24, 40]
 
+# 2. Date & safe file check
 today = datetime.date.today()
 print("Today's date:", today)
-print("Save exists?", os.path.exists("save.txt"))`,
+print("Save exists?", os.path.exists("save.json"))
+
+# 3. Convert a dictionary to JSON text and back!
+hero = {"name": "Nova", "gold": 120}
+text = json.dumps(hero)             # Dict -> JSON string
+restored = json.loads(text)         # JSON string -> Dict
+print("Restored gold:", restored["gold"])`,
       takeaways: [
         '<code>[expression for item in list if condition]</code> builds filtered/transformed lists in one line.',
         '<code>os.path.exists(filename)</code> prevents <code>FileNotFoundError</code> before reading a file!',
-        '<code>datetime.datetime.now()</code> timestamps logs, journals, and game saves.'
+        '<code>datetime.datetime.now()</code> timestamps logs, journals, and game saves.',
+        '<code>json.dump()</code> / <code>json.load()</code> (and <code>dumps</code>/<code>loads</code>) save and restore Python dictionaries effortlessly!'
       ]
     },
     explore: {
       intro:
-        'Run this Save-File Timestamp & Power-Up Filter lab to see list comprehensions, <code>datetime</code>, and <code>os.path.exists()</code> working together!',
+        'Run this Save-File Timestamp, JSON Preview & Power-Up Filter lab to see list comprehensions, <code>datetime</code>, <code>os.path.exists()</code>, and <code>json</code> working together!',
       starterCode: `import os
 import datetime
+import json
 
 # 1. List comprehension: boost all scores by +10, keeping only scores >= 50
 raw_scores = [30, 55, 80, 42, 95]
@@ -431,11 +442,18 @@ print("Passing Boosted Scores:", passing_boosted)
 now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 print("Current Timestamp:", now)
 
-# 3. Safe file existence check
-filename = "game_log.txt"
+# 3. Preview json.dumps() / json.loads() with a player dictionary
+profile = {"player": "Aria", "scores": passing_boosted, "saved_at": now}
+json_text = json.dumps(profile)
+print("As JSON text:", json_text)
+loaded_back = json.loads(json_text)
+print("Loaded player:", loaded_back["player"])
+
+# 4. Safe file existence check
+filename = "game_log.json"
 if not os.path.exists(filename):
     with open(filename, "w") as f:
-        f.write(f"Log created on {now}\\n")
+        json.dump(profile, f)
     print(f"Created new file: {filename}")
 else:
     print(f"Found existing file: {filename}")
@@ -715,6 +733,8 @@ def load_game(path="kingdom_save.json"):
             return json.load(f)
     except Exception:
         return None`,
+      localLabNote:
+        '<strong>📁 Browser Virtual Files vs. VSCode Local Files:</strong> When you run this code in the browser, files like <code>kingdom_save.json</code> are saved inside your session\'s <strong>virtual in-memory file system</strong>—they persist across runs while this tab stays open (look for the <code>📁 files</code> badge in the Terminal header!), and clear when you refresh the page. Click <strong>📋 Copy</strong> and run in <strong>VSCode</strong> to save real permanent <code>.json</code> files on your computer!',
       takeaways: [
         '<code>json.dump(dict, file)</code> saves a Python dictionary to disk cleanly.',
         '<code>json.load(file)</code> restores the exact dictionary with integers intact!',
