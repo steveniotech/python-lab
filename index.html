@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iO Tech Center — Interactive Python Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- CodeMirror 5 via CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js" defer></script>
+
+  <!-- Pyodide (In-Browser Python 3) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebarToggleBtn" class="icon-btn" title="Toggle Curriculum Sidebar" aria-label="Toggle Curriculum Sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="brand">
+        <div class="brand-logo">iO</div>
+        <div class="brand-text">
+          <span class="brand-name">iO Tech Center</span>
+          <span class="brand-sub">Python Explorer Academy</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="progress-pill" title="Overall Course Progress">
+        <span id="overallProgressLabel">0 / 30 Lessons</span>
+        <div class="progress-bar-mini">
+          <div id="overallProgressFill" class="progress-bar-mini-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="gamification-badges">
+        <div class="stat-badge xp-badge" title="Experience Points">
+          <span class="badge-icon">⚡</span>
+          <span id="xpDisplay">0 XP</span>
+        </div>
+        <div class="stat-badge streak-badge" title="Learning Streak">
+          <span class="badge-icon">🔥</span>
+          <span id="streakDisplay">1 Day</span>
+        </div>
+        <div class="stat-badge rank-badge" id="rankDisplay" title="Coder Rank">
+          Code Cadet
+        </div>
+      </div>
+
+      <label class="teacher-toggle" title="Teacher / Demo Mode: Unlock all 30 lessons freely">
+        <input type="checkbox" id="teacherModeToggle" />
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        <span class="toggle-label">Teacher Mode</span>
+      </label>
+
+      <div class="data-actions">
+        <button id="exportProgressBtn" class="btn btn-ghost btn-sm" title="Export Progress JSON">⬇ Export</button>
+        <button id="importProgressBtn" class="btn btn-ghost btn-sm" title="Import Progress JSON">⬆ Import</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="app-shell">
+    <!-- Collapsible Curriculum Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <h2>Curriculum Map</h2>
+        <span class="sidebar-subtitle">5 Stages • 30 Lessons</span>
+      </div>
+      <div id="curriculumNav" class="curriculum-nav"></div>
+      <div class="sidebar-footer">
+        <button id="resetProgressBtn" class="btn btn-danger-ghost btn-sm">Reset All Progress</button>
+      </div>
+    </aside>
+
+    <!-- Workspace Split View -->
+    <main class="workspace" id="workspace">
+      <!-- Left Panel: Lesson Guide & Stepper -->
+      <section class="lesson-pane" id="lessonPane">
+        <div class="lesson-header">
+          <div class="lesson-meta-row">
+            <span id="lessonStageBadge" class="stage-pill">Stage 1</span>
+            <span id="lessonTypeBadge" class="type-pill hidden">🏆 Project</span>
+            <span id="lessonLabBadge" class="lab-pill hidden">💻 VSCode + Browser Lab</span>
+          </div>
+          <h1 id="lessonTitle">Lesson 1: Welcome to Python &amp; print()</h1>
+          <p id="lessonTagline" class="lesson-tagline"></p>
+
+          <!-- 4-Step Progress Bar -->
+          <nav class="stepper" id="lessonStepper" aria-label="Lesson Steps">
+            <button class="step-tab active" data-step="0">
+              <span class="step-num">1</span>
+              <span class="step-name">Learn</span>
+            </button>
+            <button class="step-tab" data-step="1">
+              <span class="step-num">2</span>
+              <span class="step-name">Explore</span>
+            </button>
+            <button class="step-tab" data-step="2">
+              <span class="step-num">3</span>
+              <span class="step-name">Practice</span>
+            </button>
+            <button class="step-tab" data-step="3">
+              <span class="step-num">4</span>
+              <span class="step-name">Boss Quiz</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Step Content Container -->
+        <div id="stepContent" class="step-content"></div>
+
+        <!-- Step Footer Navigation -->
+        <div class="lesson-footer">
+          <button id="prevStepBtn" class="btn btn-secondary">← Back</button>
+          <div class="lesson-footer-right">
+            <button id="nextStepBtn" class="btn btn-primary">Next Step →</button>
+            <button id="nextLessonBtn" class="btn btn-success hidden">Next Lesson →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resizable Handle -->
+      <div id="splitResizer" class="split-resizer" title="Drag to resize panels"></div>
+
+      <!-- Right Panel: Interactive Python IDE & Output -->
+      <section class="ide-pane" id="idePane">
+        <!-- Editor Toolbar -->
+        <div class="ide-toolbar">
+          <div class="ide-toolbar-left">
+            <span class="file-tab">🐍 main.py</span>
+            <span id="pyodideStatus" class="engine-status loading">
+              <span class="status-dot"></span> Loading Python…
+            </span>
+          </div>
+          <div class="ide-toolbar-right">
+            <button id="copyCodeBtn" class="btn btn-dark-ghost btn-sm" title="Copy code for VSCode">📋 Copy</button>
+            <button id="resetCodeBtn" class="btn btn-dark-ghost btn-sm" title="Reset starter code">↺ Reset</button>
+            <button id="stopCodeBtn" class="btn btn-danger btn-sm hidden" title="Stop running program">⏹ Stop</button>
+            <button id="runCodeBtn" class="btn btn-run btn-sm" title="Run Python Code (Ctrl/Cmd + Enter)">▶ Run Code</button>
+            <button id="checkChallengeBtn" class="btn btn-check btn-sm hidden" title="Verify Coding Challenge">✅ Check Code</button>
+          </div>
+        </div>
+
+        <!-- Code Editor Container -->
+        <div class="editor-wrapper">
+          <textarea id="codeEditorTextarea" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Interactive Visual Stage (Turtle Canvas / Tkinter Preview / Sorting Visualizer) -->
+        <div id="visualStage" class="visual-stage hidden">
+          <div class="visual-stage-header">
+            <span id="visualStageTitle">🎨 Visual Output</span>
+            <div class="visual-stage-controls">
+              <button id="clearVisualBtn" class="btn btn-dark-ghost btn-xs">Clear</button>
+              <button id="toggleVisualBtn" class="btn btn-dark-ghost btn-xs">Hide</button>
+            </div>
+          </div>
+          <div id="turtleContainer" class="visual-panel hidden">
+            <canvas id="turtleCanvas" width="520" height="320"></canvas>
+          </div>
+          <div id="tkinterContainer" class="visual-panel hidden">
+            <div id="tkinterWindowFrame" class="tk-window-frame">
+              <div class="tk-titlebar">
+                <span class="tk-dots"><span></span><span></span><span></span></span>
+                <span id="tkWindowTitle" class="tk-title">Tkinter App Preview</span>
+              </div>
+              <div id="tkWindowBody" class="tk-body">
+                <p class="tk-placeholder">Click <strong>▶ Run Code</strong> to launch your interactive Tkinter window preview here!</p>
+              </div>
+            </div>
+          </div>
+          <div id="sortingContainer" class="visual-panel hidden">
+            <div class="sort-controls">
+              <button id="sortBubbleBtn" class="btn btn-dark-ghost btn-xs">▶ Animate Bubble Sort</button>
+              <button id="sortSelectionBtn" class="btn btn-dark-ghost btn-xs">▶ Animate Selection Sort</button>
+              <button id="sortShuffleBtn" class="btn btn-dark-ghost btn-xs">🔀 Shuffle Scores</button>
+            </div>
+            <div id="sortBars" class="sort-bars"></div>
+            <div id="sortStatus" class="sort-status">Click a sorting button to watch step-by-step swaps!</div>
+          </div>
+        </div>
+
+        <!-- Terminal Console Output -->
+        <div class="terminal-pane">
+          <div class="terminal-header">
+            <div class="terminal-title">
+              <span class="term-icon">❯_</span> Terminal Output
+              <span id="virtualFilesBadge" class="vfiles-badge hidden" title="Virtual files created in memory">📁 0 files</span>
+            </div>
+            <button id="clearTerminalBtn" class="btn btn-dark-ghost btn-xs">Clear</button>
+          </div>
+          <div id="terminalOutput" class="terminal-output" aria-live="polite"></div>
+
+          <!-- Inline Interactive Input Bar (appears when Python calls input()) -->
+          <form id="terminalInputForm" class="terminal-input-form hidden">
+            <span id="terminalInputPrompt" class="terminal-input-prompt">?</span>
+            <input type="text" id="terminalInputField" class="terminal-input-field" autocomplete="off" placeholder="Type your answer and press Enter…" />
+            <button type="submit" class="btn btn-run btn-xs">Enter ↵</button>
+          </form>
+
+          <!-- Automated Challenge Verification Result Banner -->
+          <div id="checkResultBanner" class="check-result-banner hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast & Celebration Container -->
+  <div id="toastContainer" class="toast-container"></div>
+  <canvas id="confettiCanvas" class="confetti-canvas hidden"></canvas>
+
+  <!-- Main App Entrypoint -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
