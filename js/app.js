@@ -66,10 +66,18 @@ class PythonAcademyApp {
       teacherModeToggle: document.getElementById('teacherModeToggle'),
       openTeacherDashboardBtn: document.getElementById('openTeacherDashboardBtn'),
       studentLoginBtn: document.getElementById('studentLoginBtn'),
-      authUserPill: document.getElementById('authUserPill'),
+      accountMenuWrap: document.getElementById('accountMenuWrap'),
+      accountMenuBtn: document.getElementById('accountMenuBtn'),
+      accountDropdown: document.getElementById('accountDropdown'),
+      dropdownUserName: document.getElementById('dropdownUserName'),
+      dropdownUserCode: document.getElementById('dropdownUserCode'),
       authUserLabel: document.getElementById('authUserLabel'),
       cloudSyncBadge: document.getElementById('cloudSyncBadge'),
+      cloudSyncText: document.getElementById('cloudSyncText'),
       logoutBtn: document.getElementById('logoutBtn'),
+      logoutDivider: document.getElementById('logoutDivider'),
+      focusModeBtn: document.getElementById('focusModeBtn'),
+      restoreHeaderBtn: document.getElementById('restoreHeaderBtn'),
       loginModal: document.getElementById('loginModal'),
       closeLoginModalBtn: document.getElementById('closeLoginModalBtn'),
       loginForm: document.getElementById('loginForm'),
@@ -219,8 +227,31 @@ class PythonAcademyApp {
       );
     });
 
+    // Account Dropdown Menu (click toggle, click-outside close, Escape close)
+    this.dom.accountMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleAccountDropdown();
+    });
+    document.addEventListener('click', (e) => {
+      if (this.dom.accountMenuWrap && !this.dom.accountMenuWrap.contains(e.target)) {
+        this.closeAccountDropdown();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this.closeAccountDropdown();
+      }
+    });
+
+    // Manual Focus Mode Toggle (No hover auto-hide)
+    this.dom.focusModeBtn.addEventListener('click', () => this.setFocusMode(true));
+    this.dom.restoreHeaderBtn.addEventListener('click', () => this.setFocusMode(false));
+
     // Student / Teacher Login & Dashboard Controls
-    this.dom.studentLoginBtn.addEventListener('click', () => this.openLoginModal());
+    this.dom.studentLoginBtn.addEventListener('click', () => {
+      this.closeAccountDropdown();
+      this.openLoginModal();
+    });
     this.dom.closeLoginModalBtn.addEventListener('click', () => this.closeLoginModal(true));
     this.dom.continueGuestBtn.addEventListener('click', () => {
       this.store.dismissGuestWelcome();
@@ -234,13 +265,18 @@ class PythonAcademyApp {
       e.preventDefault();
       await this.handleLoginSubmit();
     });
-    this.dom.logoutBtn.addEventListener('click', () => this.handleLogout());
+    this.dom.logoutBtn.addEventListener('click', () => {
+      this.closeAccountDropdown();
+      this.handleLogout();
+    });
     this.dom.openTeacherDashboardBtn.addEventListener('click', () => {
+      this.closeAccountDropdown();
       this.teacherDashboard?.open();
     });
 
     // Export / Import / Reset
     this.dom.exportProgressBtn.addEventListener('click', () => {
+      this.closeAccountDropdown();
       const json = this.store.exportJSON();
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -253,6 +289,7 @@ class PythonAcademyApp {
     });
 
     this.dom.importProgressBtn.addEventListener('click', () => {
+      this.closeAccountDropdown();
       this.dom.importFileInput.click();
     });
 
@@ -400,12 +437,31 @@ class PythonAcademyApp {
   renderHeaderStats() {
     const completedCount = this.store.state.completedLessons.length;
     const pct = Math.round((completedCount / LESSONS.length) * 100);
-    this.dom.overallProgressLabel.textContent = `${completedCount} / ${LESSONS.length} Lessons`;
+    this.dom.overallProgressLabel.textContent = `${completedCount}/${LESSONS.length}`;
     this.dom.overallProgressFill.style.width = `${pct}%`;
     this.dom.xpDisplay.textContent = `${this.store.state.xp} XP`;
     const days = this.store.state.streakDays || 1;
-    this.dom.streakDisplay.textContent = `${days} ${days === 1 ? 'Day' : 'Days'}`;
+    this.dom.streakDisplay.textContent = `${days}d`;
     this.dom.rankDisplay.textContent = this.store.getRank();
+  }
+
+  toggleAccountDropdown() {
+    const isHidden = this.dom.accountDropdown.classList.contains('hidden');
+    this.dom.accountDropdown.classList.toggle('hidden', !isHidden);
+    this.dom.accountMenuBtn.setAttribute('aria-expanded', String(isHidden));
+  }
+
+  closeAccountDropdown() {
+    if (!this.dom.accountDropdown) return;
+    this.dom.accountDropdown.classList.add('hidden');
+    this.dom.accountMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+
+  setFocusMode(enabled) {
+    this.closeAccountDropdown();
+    document.body.classList.toggle('focus-mode', Boolean(enabled));
+    this.dom.restoreHeaderBtn.classList.toggle('hidden', !enabled);
+    setTimeout(() => this.editor?.refresh(), 220);
   }
 
   renderSidebar() {
@@ -1156,24 +1212,40 @@ class PythonAcademyApp {
   renderAuthUI() {
     const auth = this.store.state.authUser;
     const isTeacher = auth?.role === 'teacher';
+    const isStudent = auth?.role === 'student';
     const isLoggedIn = Boolean(auth);
 
-    this.dom.studentLoginBtn.classList.toggle('hidden', isLoggedIn);
-    this.dom.authUserPill.classList.toggle('hidden', !isLoggedIn);
     this.dom.openTeacherDashboardBtn.classList.toggle('hidden', !isTeacher);
+    this.dom.cloudSyncBadge.classList.toggle('hidden', !isStudent);
+    this.dom.logoutBtn.classList.toggle('hidden', !isLoggedIn);
+    this.dom.logoutDivider.classList.toggle('hidden', !isLoggedIn);
+
+    this.dom.accountMenuBtn.classList.toggle('signed-in-student', isStudent);
+    this.dom.accountMenuBtn.classList.toggle('signed-in-teacher', isTeacher);
 
     if (isLoggedIn) {
       const icon = isTeacher ? '👩‍🏫' : '👤';
-      this.dom.authUserLabel.textContent = `${icon} ${auth.student_name} (${auth.login_code})`;
-      this.dom.authUserPill.classList.toggle('teacher-pill', isTeacher);
-      this.dom.cloudSyncBadge.classList.toggle('hidden', isTeacher);
+      this.dom.authUserLabel.textContent = `${icon} ${auth.student_name}`;
+      this.dom.dropdownUserName.textContent = auth.student_name;
+      this.dom.dropdownUserCode.textContent = auth.login_code;
+      this.dom.studentLoginBtn.textContent = '🔄 Switch Account';
+    } else {
+      this.dom.authUserLabel.textContent = '🔑 Login';
+      this.dom.dropdownUserName.textContent = 'Guest Mode';
+      this.dom.dropdownUserCode.textContent = 'Local Only';
+      this.dom.studentLoginBtn.textContent = '🔑 Enter Class Login Code';
     }
   }
 
   _setSyncBadge(status, label) {
     if (!this.dom.cloudSyncBadge) return;
-    this.dom.cloudSyncBadge.className = `sync-badge${status ? ` ${status}` : ''}`;
-    this.dom.cloudSyncBadge.textContent = label;
+    const isStudent = this.store.state.authUser?.role === 'student';
+    this.dom.cloudSyncBadge.className = `sync-chip${status ? ` ${status}` : ''}${isStudent ? '' : ' hidden'}`;
+    const cleanText = String(label || 'Synced').replace(/^[^\w]+/u, '').trim();
+    if (this.dom.cloudSyncText) {
+      this.dom.cloudSyncText.textContent = cleanText;
+    }
+    this.dom.cloudSyncBadge.title = `Cloud Sync: ${cleanText}`;
   }
 
   async handleLoginSubmit() {

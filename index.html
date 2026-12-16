@@ -25,11 +25,16 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Top Navigation Header -->
-  <header class="topbar">
+  <!-- Floating Focus Mode Restore Pill (shown only when topbar is hidden) -->
+  <button id="restoreHeaderBtn" class="restore-header-pill hidden" type="button" title="Show Top Navigation Bar">
+    ▼ Header
+  </button>
+
+  <!-- Ultra-Slim Single-Line Top Navigation Header (46px) -->
+  <header class="topbar" id="topbar">
     <div class="topbar-left">
-      <button id="sidebarToggleBtn" class="icon-btn" title="Toggle Curriculum Sidebar" aria-label="Toggle Curriculum Sidebar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <button id="sidebarToggleBtn" class="icon-btn icon-btn-slim" title="Toggle Curriculum Sidebar" aria-label="Toggle Curriculum Sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <line x1="3" y1="12" x2="21" y2="12"></line>
           <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -37,63 +42,90 @@
       </button>
       <div class="brand">
         <div class="brand-logo">io</div>
-        <div class="brand-text">
-          <span class="brand-name">io Tech Center</span>
-          <span class="brand-sub">Python Explorer Academy</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="topbar-center">
-      <div class="progress-pill" title="Overall Course Progress">
-        <span id="overallProgressLabel">0 / 30 Lessons</span>
-        <div class="progress-bar-mini">
-          <div id="overallProgressFill" class="progress-bar-mini-fill" style="width: 0%"></div>
-        </div>
+        <span class="brand-name">io Tech Center</span>
+        <span class="brand-badge">Python</span>
       </div>
     </div>
 
     <div class="topbar-right">
-      <div class="gamification-badges">
-        <div class="stat-badge xp-badge" title="Experience Points">
-          <span class="badge-icon">⚡</span>
-          <span id="xpDisplay">0 XP</span>
+      <!-- Compact Status Chips (1 Line) -->
+      <div class="status-chips">
+        <div class="progress-pill" title="Overall Course Progress">
+          <span id="overallProgressLabel">0/30</span>
+          <div class="progress-bar-mini">
+            <div id="overallProgressFill" class="progress-bar-mini-fill" style="width: 0%"></div>
+          </div>
         </div>
-        <div class="stat-badge streak-badge" title="Learning Streak">
-          <span class="badge-icon">🔥</span>
-          <span id="streakDisplay">1 Day</span>
+        <div class="stat-chip" title="Experience Points">
+          <span>⚡</span><span id="xpDisplay">0 XP</span>
         </div>
-        <div class="stat-badge rank-badge" id="rankDisplay" title="Coder Rank">
-          Code Cadet
+        <div class="stat-chip" title="Learning Streak">
+          <span>🔥</span><span id="streakDisplay">1d</span>
         </div>
       </div>
 
-      <!-- Teacher Dashboard Button (visible when role === 'teacher') -->
-      <button id="openTeacherDashboardBtn" class="btn btn-dashboard btn-sm hidden" title="Open Class Roster, Parent Summaries & Code Generator">
-        📊 Class Progress &amp; Summary
+      <!-- Crisp Single-Line Teacher Dashboard Button (visible when role === 'teacher') -->
+      <button id="openTeacherDashboardBtn" class="btn btn-dashboard btn-slim hidden" type="button" title="Open Class Roster, Parent Summaries & Code Generator">
+        📊 Dashboard
       </button>
 
-      <!-- Student / Teacher Login Badge & Session Pill -->
-      <button id="studentLoginBtn" class="btn btn-primary btn-sm" title="Sign in with your io Tech Center class login code">
-        🔑 Student Login
+      <!-- Subtle Cloud Sync Dot / Indicator (visible for logged-in students) -->
+      <span id="cloudSyncBadge" class="sync-chip hidden" title="Cloud Sync Status">
+        <span class="sync-dot"></span><span id="cloudSyncText">Synced</span>
+      </span>
+
+      <!-- Account Dropdown Menu -->
+      <div class="account-menu-wrap" id="accountMenuWrap">
+        <button id="accountMenuBtn" class="account-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account, Rank, Settings & Export">
+          <span id="authUserLabel" class="auth-user-label">🔑 Login</span>
+          <span class="account-caret">▾</span>
+        </button>
+
+        <div id="accountDropdown" class="account-dropdown hidden" role="menu">
+          <div class="dropdown-profile">
+            <div class="dropdown-profile-top">
+              <strong id="dropdownUserName">Guest Mode</strong>
+              <span id="dropdownUserCode" class="dropdown-code-pill">Local Only</span>
+            </div>
+            <div class="dropdown-rank-row">
+              <span>🏅</span>
+              <span id="rankDisplay">Code Cadet</span>
+            </div>
+          </div>
+
+          <div class="dropdown-divider"></div>
+
+          <button id="studentLoginBtn" class="dropdown-item dropdown-item-primary" type="button" role="menuitem">
+            🔑 Enter Class Login Code
+          </button>
+
+          <label class="dropdown-item dropdown-toggle-row" title="Teacher / Demo Mode: Unlock all 30 lessons freely">
+            <span class="dropdown-toggle-text">👩‍🏫 Teacher Mode</span>
+            <input type="checkbox" id="teacherModeToggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+
+          <div class="dropdown-divider"></div>
+
+          <button id="exportProgressBtn" class="dropdown-item" type="button" role="menuitem">
+            ⬇ Export Progress
+          </button>
+          <button id="importProgressBtn" class="dropdown-item" type="button" role="menuitem">
+            ⬆ Import Progress
+          </button>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+
+          <div id="logoutDivider" class="dropdown-divider hidden"></div>
+          <button id="logoutBtn" class="dropdown-item dropdown-item-danger hidden" type="button" role="menuitem">
+            🚪 Log Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual Focus Mode Toggle (No hover auto-hide) -->
+      <button id="focusModeBtn" class="icon-btn icon-btn-slim focus-toggle-btn" type="button" title="Focus Mode — Hide top bar" aria-label="Focus Mode — Hide top bar">
+        ▲
       </button>
-      <div id="authUserPill" class="auth-user-pill hidden">
-        <span id="authUserLabel" class="auth-user-label"></span>
-        <span id="cloudSyncBadge" class="sync-badge" title="Cloud Sync Status">☁️ Synced</span>
-        <button id="logoutBtn" class="btn btn-ghost btn-xs" title="Log out and switch user">Logout</button>
-      </div>
-
-      <label class="teacher-toggle" title="Teacher / Demo Mode: Unlock all 30 lessons freely">
-        <input type="checkbox" id="teacherModeToggle" />
-        <span class="toggle-track"><span class="toggle-thumb"></span></span>
-        <span class="toggle-label">Teacher Mode</span>
-      </label>
-
-      <div class="data-actions">
-        <button id="exportProgressBtn" class="btn btn-ghost btn-sm" title="Export Progress JSON">⬇ Export</button>
-        <button id="importProgressBtn" class="btn btn-ghost btn-sm" title="Import Progress JSON">⬆ Import</button>
-        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
-      </div>
     </div>
   </header>
 
