@@ -1,4 +1,4 @@
-// iO Tech Center — Complete 5-Stage, 30-Lesson Python Curriculum Aggregator
+// io Tech Center — Complete 5-Stage, 30-Lesson Python Curriculum Aggregator
 import { STAGE_1_LESSONS } from './stage1.js';
 import { STAGE_2_LESSONS } from './stage2.js';
 import { STAGE_3_LESSONS } from './stage3.js';

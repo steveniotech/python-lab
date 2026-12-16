@@ -1,4 +1,4 @@
-// LocalStorage Persistence, XP/Rank Gamification & JSON Import/Export
+// LocalStorage Persistence, Cloud Hydration, XP/Rank Gamification & JSON Import/Export
 
 const STORAGE_KEY = 'iotech_python_academy_v1';
 
@@ -17,15 +17,17 @@ function todayStr() {
 
 function defaultState() {
   return {
-    version: 1,
+    version: 2,
     currentLessonId: 1,
     currentStep: 0,
     teacherMode: false,
+    authUser: null, // { id, student_name, login_code, role }
+    guestDismissed: false,
     xp: 0,
     streakDays: 1,
     lastVisitDate: todayStr(),
     completedLessons: [],
-    lessonProgress: {}, // { [lessonId]: { exploreDone, practiceDone, quizDone, attempts } }
+    lessonProgress: {}, // { [lessonId]: { exploreDone, practiceDone, quizDone, attempts, xpEarned } }
     savedCode: {}, // { [`${lessonId}_${mode}`]: code }
   };
 }
@@ -78,6 +80,106 @@ export class ProgressStore {
     this.save();
   }
 
+  /* ==================== AUTH & CLOUD HYDRATION ==================== */
+  setAuthUser(user) {
+    this.state.authUser = user ? { ...user } : null;
+    if (user) {
+      this.state.guestDismissed = true;
+      if (user.role === 'teacher') {
+        this.state.teacherMode = true;
+      } else {
+        this.state.teacherMode = false;
+      }
+    }
+    this.save();
+  }
+
+  clearAuthUser() {
+    const wasTeacher = this.state.authUser?.role === 'teacher';
+    this.state.authUser = null;
+    if (wasTeacher) {
+      this.state.teacherMode = false;
+    }
+    this.save();
+  }
+
+  dismissGuestWelcome() {
+    this.state.guestDismissed = true;
+    this.save();
+  }
+
+  /**
+   * Hydrate progress, XP, and saved editor code from Supabase student_progress rows.
+   * Replaces student-specific progress cleanly so switching students on a shared lab computer
+   * never leaks another student's completed lessons or code!
+   */
+  hydrateFromCloud(rows = []) {
+    const completedLessons = [];
+    const lessonProgress = {};
+    const savedCode = {};
+    let totalXp = 0;
+    let highestLessonId = 1;
+
+    for (const row of rows) {
+      const lid = Number(row.lesson_id);
+      if (!lid) continue;
+      const isDone = Boolean(row.completed);
+      const rowXp = Number(row.xp_earned || 0);
+      totalXp += rowXp;
+
+      if (isDone && !completedLessons.includes(lid)) {
+        completedLessons.push(lid);
+      }
+
+      lessonProgress[lid] = {
+        exploreDone: isDone || rowXp >= 15,
+        practiceDone: isDone || rowXp >= 55,
+        quizDone: isDone,
+        attempts: isDone ? 1 : 0,
+        xpEarned: rowXp,
+      };
+
+      if (typeof row.saved_code === 'string' && row.saved_code.trim().length > 0) {
+        savedCode[`${lid}_practice`] = row.saved_code;
+      }
+
+      if (lid > highestLessonId) {
+        highestLessonId = lid;
+      }
+    }
+
+    completedLessons.sort((a, b) => a - b);
+
+    // Jump student to their next uncompleted lesson (up to 30)
+    let nextLesson = 1;
+    for (let i = 1; i <= 30; i++) {
+      if (!completedLessons.includes(i)) {
+        nextLesson = i;
+        break;
+      }
+      nextLesson = 30;
+    }
+
+    this.state.completedLessons = completedLessons;
+    this.state.lessonProgress = lessonProgress;
+    this.state.savedCode = savedCode;
+    this.state.xp = totalXp;
+    this.state.currentLessonId = nextLesson;
+    this.state.currentStep = 0;
+    this.save();
+  }
+
+  getLessonXp(lessonId) {
+    const prog = this.getLessonProg(lessonId);
+    let computed = 0;
+    if (prog.exploreDone) computed += 15;
+    if (prog.practiceDone) computed += 40;
+    if (prog.quizDone) computed += 30;
+    if (this.isLessonCompleted(lessonId)) computed += 25;
+    return Math.max(computed, Number(prog.xpEarned || 0));
+  }
+
+  /* ==================== GAMIFICATION & PROGRESS ==================== */
   getRank() {
     let rank = RANKS[0].title;
     for (const r of RANKS) {
@@ -93,6 +195,7 @@ export class ProgressStore {
         practiceDone: false,
         quizDone: false,
         attempts: 0,
+        xpEarned: 0,
       };
     }
     return this.state.lessonProgress[lessonId];
@@ -103,7 +206,7 @@ export class ProgressStore {
   }
 
   isLessonUnlocked(lessonId) {
-    if (this.state.teacherMode) return true;
+    if (this.state.teacherMode || this.state.authUser?.role === 'teacher') return true;
     if (lessonId === 1) return true;
     return this.isLessonCompleted(lessonId - 1) || this.isLessonCompleted(lessonId);
   }
@@ -114,6 +217,7 @@ export class ProgressStore {
     if (!prog.exploreDone) {
       prog.exploreDone = true;
       gainedXp = 15;
+      prog.xpEarned = this.getLessonXp(lessonId);
       this.state.xp += gainedXp;
       this.save();
     }
@@ -127,6 +231,7 @@ export class ProgressStore {
     if (passed && !prog.practiceDone) {
       prog.practiceDone = true;
       gainedXp = 40;
+      prog.xpEarned = this.getLessonXp(lessonId);
       this.state.xp += gainedXp;
     }
     this.save();
@@ -146,6 +251,7 @@ export class ProgressStore {
       gainedXp += 25;
       newlyCompleted = true;
     }
+    prog.xpEarned = this.getLessonXp(lessonId);
     this.state.xp += gainedXp;
     this.save();
     return { gainedXp, newlyCompleted };
@@ -168,7 +274,7 @@ export class ProgressStore {
   exportJSON() {
     return JSON.stringify(
       {
-        app: 'iO Tech Center Python Academy',
+        app: 'io Tech Center Python Academy',
         exportedAt: new Date().toISOString(),
         data: this.state,
       },
@@ -188,7 +294,13 @@ export class ProgressStore {
   }
 
   resetAll() {
+    const authUser = this.state.authUser;
     this.state = defaultState();
+    this.state.authUser = authUser;
+    this.state.guestDismissed = true;
+    if (authUser?.role === 'teacher') {
+      this.state.teacherMode = true;
+    }
     this.save();
   }
 }

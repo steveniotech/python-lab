@@ -19,7 +19,7 @@ export const STAGE_1_LESSONS = [
       ],
       syntaxLabel: 'Using print() and Comments',
       syntaxCode: `# This is a comment (Python ignores it!)
-print("Hello, iO Tech Center!")
+print("Hello, io Tech Center!")
 print("I am learning Python!")
 print(2026)  # Numbers don't need quotes`,
       takeaways: [
@@ -33,7 +33,7 @@ print(2026)  # Numbers don't need quotes`,
       intro:
         'Look at the starter code on the right. It uses three <code>print()</code> commands to introduce our coding academy and draw a tiny rocket!',
       starterCode: `# Welcome to your first Python program!
-print("🚀 Welcome to iO Tech Center!")
+print("🚀 Welcome to io Tech Center!")
 print("Ready to launch into Python coding!")
 print("3... 2... 1... Blast off!")
 `,
@@ -46,7 +46,7 @@ print("3... 2... 1... Blast off!")
     practice: {
       title: 'Coder Introduction Card',
       instructions:
-        'Write a Python program that prints a 3-line Coder Card introducing yourself to the iO Tech Center class.',
+        'Write a Python program that prints a 3-line Coder Card introducing yourself to the io Tech Center class.',
       requirements: [
         'Line 1: Print <code>=== CODER CARD ===</code>',
         'Line 2: Print a line that includes the word <code>Python</code>',
@@ -558,7 +558,7 @@ else:
       explanation: [
         'You can combine multiple conditions inside one <code>if</code> statement using three Boolean keywords:',
         '• <code>and</code> — BOTH sides must be <code>True</code>.<br/>• <code>or</code> — At least ONE side must be <code>True</code>.<br/>• <code>not</code> — Flips <code>True</code> to <code>False</code> (and vice versa).',
-        'In this Stage 1 Mini-Capstone, you will combine everything from Stage 1 (<code>input</code>, <code>int</code>, <code>f-strings</code>, <code>if/elif/else</code>, and <code>and/or/not</code>) to build the <strong>iO Tech Amusement Park Ticket &amp; Height Checker</strong>!'
+        'In this Stage 1 Mini-Capstone, you will combine everything from Stage 1 (<code>input</code>, <code>int</code>, <code>f-strings</code>, <code>if/elif/else</code>, and <code>and/or/not</code>) to build the <strong>io Tech Center Amusement Park Ticket &amp; Height Checker</strong>!'
       ],
       syntaxLabel: 'Combining Conditions with and / or / not',
       syntaxCode: `height = 50
@@ -580,8 +580,8 @@ else:
     explore: {
       intro:
         'Explore this Amusement Park Gate Simulator! Try different ages, heights, and pass answers to see how <code>and</code> and <code>or</code> control access.',
-      starterCode: `# iO Tech Amusement Park Gate Demo
-print("🎢 Welcome to iO Tech Wonder Park!")
+      starterCode: `# io Tech Center Amusement Park Gate Demo
+print("🎢 Welcome to io Tech Center Wonder Park!")
 age = int(input("Enter your age: "))
 height = int(input("Enter your height in inches: "))
 vip = input("Do you have a VIP pass? (yes/no): ").lower()

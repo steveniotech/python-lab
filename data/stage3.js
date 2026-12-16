@@ -583,7 +583,7 @@ for key, value in player.items():
     print(f"  {key.upper()}: {value}")
 `,
       tryIdeas: [
-        'Add a new key <code>player["guild"] = "iO Tech"</code>.',
+        'Add a new key <code>player["guild"] = "io Tech Center"</code>.',
         'Check if <code>"pet" in player</code> and print a special message!'
       ]
     },
@@ -688,8 +688,8 @@ print(f"Total Store Value: \${total_value:.2f}")`,
     },
     explore: {
       intro:
-        'Run this interactive iO Tech Campus Shop! Try viewing inventory, selling items, or adding a brand-new gadget to stock.',
-      starterCode: `# [Project #3] iO Tech Store Inventory & Value Manager
+        'Run this interactive io Tech Center Campus Shop! Try viewing inventory, selling items, or adding a brand-new gadget to stock.',
+      starterCode: `# [Project #3] io Tech Center Store Inventory & Value Manager
 inventory = {
     "mouse": {"price": 25.0, "stock": 4},
     "keyboard": {"price": 45.0, "stock": 3},

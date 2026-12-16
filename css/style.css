@@ -1,5 +1,5 @@
 /* ==========================================================
-   iO Tech Center — Python Explorer Academy
+   io Tech Center — Python Explorer Academy
    Kid-Friendly Modern EdTech Light UI + Dark IDE Theme
    ========================================================== */
 
@@ -1423,5 +1423,668 @@ html, body {
   }
   .data-actions {
     display: none;
+  }
+}
+
+
+/* ==================== AUTH PILL, CLOUD SYNC & MODALS ==================== */
+.btn-dashboard {
+  background: linear-gradient(135deg, #7c4dff, #3b6ef5);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(124, 77, 255, 0.25);
+}
+.btn-dashboard:hover {
+  filter: brightness(1.06);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.auth-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 4px 6px 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.auth-user-pill.teacher-pill {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #5b21b6;
+}
+
+.auth-user-label {
+  max-width: 185px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.sync-badge.saving {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.sync-badge.offline {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Modal System */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 200;
+  animation: fadeInBackdrop 0.18s ease;
+}
+
+@keyframes fadeInBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  border: 1px solid var(--border-light);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  overflow: hidden;
+}
+
+.modal-card-sm {
+  max-width: 470px;
+}
+
+.modal-card-lg {
+  max-width: 960px;
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-title-group h2 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 19px;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.modal-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.brand-logo-sm {
+  width: 36px;
+  height: 36px;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.modal-body-scroll {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.login-intro {
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-light);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-main);
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form-input:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(59, 110, 245, 0.14);
+}
+
+.form-input-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.login-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.login-input-row .form-input {
+  flex: 1;
+}
+
+.inline-error {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #fecaca;
+}
+
+.modal-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 16px 0;
+}
+
+.modal-divider::before,
+.modal-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.modal-divider span {
+  padding: 0 12px;
+}
+
+.login-footnote {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ==================== TEACHER DASHBOARD ==================== */
+.modal-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 20px 0;
+  border-bottom: 1px solid var(--border-light);
+  background: #f8fafc;
+}
+
+.modal-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.modal-tab-btn:hover {
+  color: var(--text-main);
+}
+
+.modal-tab-btn.active {
+  color: var(--brand-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+.td-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.td-kpi-card {
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.td-kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.td-kpi-value {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 20px;
+  color: var(--text-main);
+}
+
+.td-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.td-toolbar .form-input {
+  max-width: 320px;
+}
+
+.td-hint-text {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.td-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.td-student-card {
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.td-student-card.expanded {
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.td-student-row {
+  display: grid;
+  grid-template-columns: 1.6fr 1.2fr 1.3fr 0.75fr 0.9fr;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.td-student-row:hover {
+  background: #f8fbff;
+}
+
+.td-col-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.td-expand-chevron {
+  color: var(--brand-primary);
+  font-size: 14px;
+  width: 14px;
+}
+
+.td-student-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.td-code-pill {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  background: #eef2ff;
+  color: #3730a3;
+  padding: 1px 7px;
+  border-radius: 5px;
+  margin-top: 2px;
+}
+
+.td-code-pill-lg {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  background: #ffffff;
+  color: #15803d;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #86efac;
+}
+
+.td-prog-text {
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+.td-prog-bar {
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.td-prog-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-teal));
+  border-radius: 999px;
+}
+
+.td-stage-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 4px 8px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.td-col-xp {
+  font-weight: 700;
+  font-size: 13px;
+  color: #b45309;
+}
+
+.td-col-active {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.td-student-detail {
+  border-top: 1px solid var(--border-light);
+  padding: 16px;
+  background: #f8fbff;
+}
+
+.td-summary-box {
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  border: 1.5px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.td-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #1e3a8a;
+  margin-bottom: 8px;
+}
+
+.td-summary-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1e293b;
+  margin: 0;
+}
+
+.td-lessons-section h4 {
+  font-size: 13.5px;
+  color: var(--text-main);
+  margin-bottom: 10px;
+}
+
+.td-lessons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.td-lesson-item {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  overflow: hidden;
+}
+
+.td-lesson-item-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: left;
+}
+
+.td-lesson-item-btn:hover {
+  background: #f1f5f9;
+}
+
+.td-lesson-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.td-lesson-xp {
+  font-size: 12px;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.td-lesson-date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.td-inspect-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.td-code-inspector {
+  border-top: 1px solid #2c354d;
+  background: #131824;
+  color: #e2e8f0;
+}
+
+.td-code-inspector-bar {
+  padding: 7px 12px;
+  background: #1d2333;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.td-code-inspector-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.td-code-pre {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-height: 260px;
+  white-space: pre;
+}
+
+/* Tab 2: Create Student Form */
+.td-create-card {
+  background: #f8fbff;
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.td-create-card h3 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+
+.td-create-form {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.td-code-gen-row {
+  display: flex;
+  gap: 6px;
+}
+
+.td-created-banner {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #ecfdf5;
+  border: 1.5px solid #86efac;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.td-created-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13.5px;
+  color: #14532d;
+}
+
+.td-quick-codes-section h4 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.td-quick-codes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.td-quick-code-row {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.td-empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+  background: #f8fafc;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-light);
+}
+
+.td-error-box {
+  padding: 14px 16px;
+  background: var(--danger-bg);
+  color: #991b1b;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.td-muted-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 780px) {
+  .td-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .td-student-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .td-create-form {
+    grid-template-columns: 1fr;
   }
 }

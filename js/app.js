@@ -1,10 +1,16 @@
-// iO Tech Center — Python Explorer Academy Main Application Controller
+// io Tech Center — Python Explorer Academy Main Application Controller
 import { STAGES, LESSONS, getLessonById, getStageById } from '../data/curriculum.js';
 import { PyodideRunner } from './pyodide-runner.js';
 import { TurtleCanvasRenderer } from './turtle-shim.js';
 import { TkinterPreviewRenderer } from './tkinter-preview.js';
 import { CodeEditor } from './editor.js';
 import { ProgressStore } from './storage.js';
+import {
+  lookupUserByLoginCode,
+  fetchStudentProgress,
+  upsertLessonProgress,
+} from './supabase-client.js';
+import { TeacherDashboardModal } from './teacher-dashboard.js';
 
 const STAGE_COLORS = {
   1: '#3b82f6',
@@ -21,6 +27,8 @@ class PythonAcademyApp {
     this.editor = null;
     this.turtleRenderer = null;
     this.tkRenderer = null;
+    this.teacherDashboard = null;
+    this._syncTimers = new Map();
 
     this.currentLesson = null;
     this.currentStep = 0; // 0: Learn, 1: Explore, 2: Practice, 3: Quiz
@@ -50,6 +58,19 @@ class PythonAcademyApp {
       streakDisplay: document.getElementById('streakDisplay'),
       rankDisplay: document.getElementById('rankDisplay'),
       teacherModeToggle: document.getElementById('teacherModeToggle'),
+      openTeacherDashboardBtn: document.getElementById('openTeacherDashboardBtn'),
+      studentLoginBtn: document.getElementById('studentLoginBtn'),
+      authUserPill: document.getElementById('authUserPill'),
+      authUserLabel: document.getElementById('authUserLabel'),
+      cloudSyncBadge: document.getElementById('cloudSyncBadge'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      loginModal: document.getElementById('loginModal'),
+      closeLoginModalBtn: document.getElementById('closeLoginModalBtn'),
+      loginForm: document.getElementById('loginForm'),
+      loginCodeInput: document.getElementById('loginCodeInput'),
+      loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+      loginErrorMsg: document.getElementById('loginErrorMsg'),
+      continueGuestBtn: document.getElementById('continueGuestBtn'),
       exportProgressBtn: document.getElementById('exportProgressBtn'),
       importProgressBtn: document.getElementById('importProgressBtn'),
       importFileInput: document.getElementById('importFileInput'),
@@ -110,19 +131,44 @@ class PythonAcademyApp {
       onChange: (code) => {
         if (this.currentLesson) {
           this.store.setSavedCode(this.currentLesson.id, this.currentEditorMode, code);
+          this.scheduleCloudSync(this.currentLesson.id, { immediate: false });
         }
       },
       onRunShortcut: () => this.handleRunCode(),
     });
+
+    this.teacherDashboard = new TeacherDashboardModal({
+      onLoadCodeIntoIDE: (lessonId, codeText, studentName) => {
+        this.loadLesson(lessonId, 2);
+        this.editor.setValue(codeText);
+        this.clearTerminal();
+        this.appendTerminal(
+          `👩‍🏫 Loaded ${studentName}'s saved code for Lesson ${lessonId}.\nClick "▶ Run Code" or "✅ Check Code" to inspect it live!\n`,
+          'sys'
+        );
+        this.showToast(`Loaded ${studentName}'s Lesson ${lessonId} code into editor.`, 'info');
+      },
+      onToast: (msg, type) => this.showToast(msg, type),
+    });
+
     // Wait a tick for deferred CodeMirror script if needed
-    const initEd = () => {
+    const initEd = async () => {
       this.editor.init();
       const startId = this.store.state.currentLessonId || 1;
       const startStep = this.store.state.currentStep || 0;
       this.dom.teacherModeToggle.checked = Boolean(this.store.state.teacherMode);
+      this.renderAuthUI();
       this.renderHeaderStats();
       this.renderSidebar();
       this.loadLesson(startId, startStep);
+
+      // Re-hydrate cloud progress automatically if returning student is signed in
+      const auth = this.store.state.authUser;
+      if (auth?.role === 'student') {
+        await this._hydrateSignedInStudent(auth, { silent: true });
+      } else if (!auth && !this.store.state.guestDismissed) {
+        this.openLoginModal();
+      }
     };
 
     if (document.readyState === 'complete') {
@@ -162,6 +208,26 @@ class PythonAcademyApp {
           : 'Teacher Mode OFF: Sequential progression active.',
         'info'
       );
+    });
+
+    // Student / Teacher Login & Dashboard Controls
+    this.dom.studentLoginBtn.addEventListener('click', () => this.openLoginModal());
+    this.dom.closeLoginModalBtn.addEventListener('click', () => this.closeLoginModal(true));
+    this.dom.continueGuestBtn.addEventListener('click', () => {
+      this.store.dismissGuestWelcome();
+      this.closeLoginModal(false);
+      this.showToast('Continuing as Guest (progress saved locally in this browser).', 'info');
+    });
+    this.dom.loginModal.addEventListener('click', (e) => {
+      if (e.target === this.dom.loginModal) this.closeLoginModal(true);
+    });
+    this.dom.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await this.handleLoginSubmit();
+    });
+    this.dom.logoutBtn.addEventListener('click', () => this.handleLogout());
+    this.dom.openTeacherDashboardBtn.addEventListener('click', () => {
+      this.teacherDashboard?.open();
     });
 
     // Export / Import / Reset
@@ -674,7 +740,7 @@ class PythonAcademyApp {
           <p style="margin-bottom:0;">${
             lesson.id < LESSONS.length
               ? `You unlocked <strong>Lesson ${lesson.id + 1}</strong>! Click <strong>Next Lesson →</strong> below to continue.`
-              : '🏆 CONGRATULATIONS! You completed all 30 lessons of the iO Tech Center Python Academy!'
+              : '🏆 CONGRATULATIONS! You completed all 30 lessons of the io Tech Center Python Academy!'
           }</p>
         </div>`
           : ''
@@ -704,6 +770,7 @@ class PythonAcademyApp {
         this.renderSidebar();
         this._updateStepperUI();
         this._updateFooterNav();
+        this.scheduleCloudSync(lesson.id, { immediate: true });
         if (newlyCompleted) {
           this.fireConfetti();
           this.showToast(`🎉 Lesson ${lesson.id} Complete! +${gainedXp} XP`, 'success');
@@ -765,6 +832,9 @@ class PythonAcademyApp {
             if (this.currentStep === 1) this.renderCurrentStep();
           }
         }
+        if (this.currentLesson) {
+          this.scheduleCloudSync(this.currentLesson.id, { immediate: true });
+        }
       }
     } catch (err) {
       this.appendTerminal(`\n⚠️ Runner error: ${err.message}\n`, 'err');
@@ -802,6 +872,7 @@ class PythonAcademyApp {
           'success'
         );
       }
+      this.scheduleCloudSync(this.currentLesson.id, { immediate: true });
       // Refresh Practice pane so solution unlock / passed badge updates
       if (this.currentStep === 2) {
         this.renderCurrentStep();
@@ -1019,6 +1090,175 @@ class PythonAcademyApp {
       }
     };
     requestAnimationFrame(draw);
+  }
+
+  /* ==================== AUTHENTICATION & SUPABASE CLOUD SYNC ==================== */
+  openLoginModal() {
+    this.dom.loginErrorMsg.classList.add('hidden');
+    this.dom.loginCodeInput.value = '';
+    this.dom.loginModal.classList.remove('hidden');
+    setTimeout(() => this.dom.loginCodeInput.focus(), 40);
+  }
+
+  closeLoginModal(markDismissed = false) {
+    if (markDismissed) {
+      this.store.dismissGuestWelcome();
+    }
+    this.dom.loginModal.classList.add('hidden');
+  }
+
+  renderAuthUI() {
+    const auth = this.store.state.authUser;
+    const isTeacher = auth?.role === 'teacher';
+    const isLoggedIn = Boolean(auth);
+
+    this.dom.studentLoginBtn.classList.toggle('hidden', isLoggedIn);
+    this.dom.authUserPill.classList.toggle('hidden', !isLoggedIn);
+    this.dom.openTeacherDashboardBtn.classList.toggle('hidden', !isTeacher);
+
+    if (isLoggedIn) {
+      const icon = isTeacher ? '👩‍🏫' : '👤';
+      this.dom.authUserLabel.textContent = `${icon} ${auth.student_name} (${auth.login_code})`;
+      this.dom.authUserPill.classList.toggle('teacher-pill', isTeacher);
+      this.dom.cloudSyncBadge.classList.toggle('hidden', isTeacher);
+    }
+  }
+
+  _setSyncBadge(status, label) {
+    if (!this.dom.cloudSyncBadge) return;
+    this.dom.cloudSyncBadge.className = `sync-badge${status ? ` ${status}` : ''}`;
+    this.dom.cloudSyncBadge.textContent = label;
+  }
+
+  async handleLoginSubmit() {
+    const rawCode = this.dom.loginCodeInput.value;
+    this.dom.loginErrorMsg.classList.add('hidden');
+    this.dom.loginSubmitBtn.disabled = true;
+    this.dom.loginSubmitBtn.textContent = 'Checking…';
+
+    const { user, error } = await lookupUserByLoginCode(rawCode);
+
+    this.dom.loginSubmitBtn.disabled = false;
+    this.dom.loginSubmitBtn.textContent = 'Enter Class Code';
+
+    if (error || !user) {
+      this.dom.loginErrorMsg.textContent = error || 'Invalid login code.';
+      this.dom.loginErrorMsg.classList.remove('hidden');
+      return;
+    }
+
+    this.store.setAuthUser(user);
+    this.dom.teacherModeToggle.checked = Boolean(this.store.state.teacherMode);
+    this.renderAuthUI();
+    this.closeLoginModal(false);
+
+    if (user.role === 'teacher') {
+      this.renderSidebar();
+      if (this.currentStep === 2) this.renderCurrentStep();
+      this._updateFooterNav();
+      this.showToast(
+        `Welcome, ${user.student_name}! Teacher Mode & Class Dashboard enabled.`,
+        'success'
+      );
+    } else {
+      await this._hydrateSignedInStudent(user, { silent: false });
+    }
+  }
+
+  async _hydrateSignedInStudent(user, { silent = false } = {}) {
+    this._setSyncBadge('saving', '☁️ Syncing…');
+    const { rows, error, offline } = await fetchStudentProgress(user.login_code);
+
+    if (error) {
+      this._setSyncBadge('offline', offline ? '💾 Offline' : '⚠️ Sync Error');
+      if (!silent) {
+        this.showToast(`Signed in as ${user.student_name} (offline fallback active).`, 'warning');
+      }
+      return;
+    }
+
+    this.store.hydrateFromCloud(rows);
+    this.renderHeaderStats();
+    this.renderSidebar();
+    this.loadLesson(this.store.state.currentLessonId || 1, 0);
+    this._setSyncBadge('', '☁️ Synced');
+
+    if (!silent) {
+      const done = this.store.state.completedLessons.length;
+      this.showToast(
+        `Welcome back, ${user.student_name}! Loaded ${done}/30 lessons from cloud.`,
+        'success'
+      );
+    }
+  }
+
+  handleLogout() {
+    const prevName = this.store.state.authUser?.student_name || 'User';
+    // Flush any pending timers
+    for (const timer of this._syncTimers.values()) {
+      clearTimeout(timer);
+    }
+    this._syncTimers.clear();
+
+    this.store.clearAuthUser();
+    this.dom.teacherModeToggle.checked = Boolean(this.store.state.teacherMode);
+    this.renderAuthUI();
+    this.renderSidebar();
+    if (this.currentStep === 2) this.renderCurrentStep();
+    this._updateFooterNav();
+    this.showToast(`Logged out of ${prevName}. Now in Guest mode.`, 'info');
+  }
+
+  /**
+   * Schedule an upsert to public.student_progress for logged-in students.
+   * Debounced (1500ms) while typing; immediate when running code, passing a challenge, or finishing a quiz.
+   */
+  scheduleCloudSync(lessonId, { immediate = false } = {}) {
+    const auth = this.store.state.authUser;
+    if (!auth || auth.role !== 'student') return;
+
+    const existing = this._syncTimers.get(lessonId);
+    if (existing) clearTimeout(existing);
+
+    if (immediate) {
+      this._syncTimers.delete(lessonId);
+      this._performCloudSync(lessonId);
+      return;
+    }
+
+    this._setSyncBadge('saving', '☁️ Saving…');
+    const timer = setTimeout(() => {
+      this._syncTimers.delete(lessonId);
+      this._performCloudSync(lessonId);
+    }, 1500);
+    this._syncTimers.set(lessonId, timer);
+  }
+
+  async _performCloudSync(lessonId) {
+    const auth = this.store.state.authUser;
+    if (!auth || auth.role !== 'student') return;
+
+    const lesson = getLessonById(lessonId);
+    const practiceCode = this.store.getSavedCode(lessonId, 'practice');
+    const exploreCode = this.store.getSavedCode(lessonId, 'explore');
+    const savedCode = practiceCode ?? exploreCode ?? this.editor?.getValue() ?? '';
+
+    this._setSyncBadge('saving', '☁️ Saving…');
+
+    const res = await upsertLessonProgress({
+      login_code: auth.login_code,
+      lesson_id: lessonId,
+      lesson_title: lesson ? lesson.title : `Lesson ${lessonId}`,
+      completed: this.store.isLessonCompleted(lessonId),
+      xp_earned: this.store.getLessonXp(lessonId),
+      saved_code: savedCode,
+    });
+
+    if (res.ok) {
+      this._setSyncBadge('', '☁️ Synced');
+    } else {
+      this._setSyncBadge('offline', res.offline ? '💾 Local Only' : '⚠️ Retry');
+    }
   }
 
   _escapeHtml(str) {

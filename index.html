@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iO Tech Center — Interactive Python Academy</title>
+  <title>io Tech Center — Interactive Python Academy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -15,6 +15,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js" defer></script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
   <!-- Pyodide (In-Browser Python 3) -->
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script>
@@ -33,9 +36,9 @@
         </svg>
       </button>
       <div class="brand">
-        <div class="brand-logo">iO</div>
+        <div class="brand-logo">io</div>
         <div class="brand-text">
-          <span class="brand-name">iO Tech Center</span>
+          <span class="brand-name">io Tech Center</span>
           <span class="brand-sub">Python Explorer Academy</span>
         </div>
       </div>
@@ -65,6 +68,21 @@
         </div>
       </div>
 
+      <!-- Teacher Dashboard Button (visible when role === 'teacher') -->
+      <button id="openTeacherDashboardBtn" class="btn btn-dashboard btn-sm hidden" title="Open Class Roster, Parent Summaries & Code Generator">
+        📊 Class Progress &amp; Summary
+      </button>
+
+      <!-- Student / Teacher Login Badge & Session Pill -->
+      <button id="studentLoginBtn" class="btn btn-primary btn-sm" title="Sign in with your io Tech Center class login code">
+        🔑 Student Login
+      </button>
+      <div id="authUserPill" class="auth-user-pill hidden">
+        <span id="authUserLabel" class="auth-user-label"></span>
+        <span id="cloudSyncBadge" class="sync-badge" title="Cloud Sync Status">☁️ Synced</span>
+        <button id="logoutBtn" class="btn btn-ghost btn-xs" title="Log out and switch user">Logout</button>
+      </div>
+
       <label class="teacher-toggle" title="Teacher / Demo Mode: Unlock all 30 lessons freely">
         <input type="checkbox" id="teacherModeToggle" />
         <span class="toggle-track"><span class="toggle-thumb"></span></span>
@@ -89,7 +107,7 @@
       </div>
       <div id="curriculumNav" class="curriculum-nav"></div>
       <div class="sidebar-footer">
-        <button id="resetProgressBtn" class="btn btn-danger-ghost btn-sm">Reset All Progress</button>
+        <button id="resetProgressBtn" class="btn btn-danger-ghost btn-sm">Reset Local Progress</button>
       </div>
     </aside>
 
@@ -224,6 +242,124 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Student / Teacher Login Welcome Modal (Zero-Friction, Non-Blocking) -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="brand-logo brand-logo-sm">io</div>
+          <div>
+            <h2 id="loginModalTitle">Welcome to io Tech Center!</h2>
+            <p class="modal-subtitle">Python Explorer Academy — Cloud Sync</p>
+          </div>
+        </div>
+        <button id="closeLoginModalBtn" class="icon-btn" aria-label="Close login dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="login-intro">
+          Enter your <strong>Class Login Code</strong> to save your Python code, XP, and progress to the cloud across any computer—no password needed!
+        </p>
+
+        <form id="loginForm" class="login-form">
+          <label for="loginCodeInput" class="form-label">Class Login Code (Student or Teacher)</label>
+          <div class="login-input-row">
+            <input
+              type="text"
+              id="loginCodeInput"
+              class="form-input form-input-code"
+              placeholder="e.g. IO-1001"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary">Enter Class Code</button>
+          </div>
+          <div id="loginErrorMsg" class="inline-error hidden"></div>
+        </form>
+
+        <div class="modal-divider"><span>or</span></div>
+
+        <button type="button" id="continueGuestBtn" class="btn btn-secondary btn-block">
+          💾 Continue as Guest (Local Only)
+        </button>
+        <p class="login-footnote">
+          Guest progress stays saved in this browser. You can sign in with a class code anytime from the top bar.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Dashboard & Auto Learning Summary Modal -->
+  <div id="teacherDashboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tdModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="brand-logo brand-logo-sm">📊</div>
+          <div>
+            <h2 id="tdModalTitle">Class Progress &amp; Summary</h2>
+            <p class="modal-subtitle">io Tech Center Instructor Dashboard</p>
+          </div>
+        </div>
+        <div class="modal-header-actions">
+          <button id="refreshDashboardBtn" class="btn btn-secondary btn-sm">🔄 Refresh</button>
+          <button id="closeTeacherModalBtn" class="icon-btn" aria-label="Close teacher dashboard">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-tabs">
+        <button id="tdTabRosterBtn" class="modal-tab-btn active" type="button">
+          👥 Student Roster &amp; Progress Overview
+        </button>
+        <button id="tdTabCreateBtn" class="modal-tab-btn" type="button">
+          ➕ Generate New Student Codes
+        </button>
+      </div>
+
+      <div class="modal-body modal-body-scroll">
+        <!-- Tab 1: Student Roster & Progress Overview -->
+        <div id="tdRosterPane">
+          <div id="tdKpiStrip" class="td-kpi-strip"></div>
+          <div class="td-toolbar">
+            <input type="text" id="tdSearchInput" class="form-input" placeholder="🔍 Search student by name or login code…" />
+            <span class="td-hint-text">Click any student row to view their 1-Click Parent Summary &amp; saved Python code</span>
+          </div>
+          <div id="tdRosterContent" class="td-roster-list"></div>
+        </div>
+
+        <!-- Tab 2: Generate New Student Codes -->
+        <div id="tdCreatePane" class="hidden">
+          <div class="td-create-card">
+            <h3>✨ Enroll a New Student</h3>
+            <p class="td-muted-note">Type the student's name and save to generate a cloud-synced class login code immediately.</p>
+            <form id="tdCreateStudentForm" class="td-create-form">
+              <div class="td-form-field">
+                <label for="tdNewStudentName" class="form-label">Student Full Name</label>
+                <input type="text" id="tdNewStudentName" class="form-input" placeholder="e.g. Ethan Lin" required />
+              </div>
+              <div class="td-form-field">
+                <label for="tdNewStudentCode" class="form-label">Login Code</label>
+                <div class="td-code-gen-row">
+                  <input type="text" id="tdNewStudentCode" class="form-input form-input-code" placeholder="IO-1001" required />
+                  <button type="button" id="tdRegenCodeBtn" class="btn btn-secondary btn-sm" title="Generate a new random code">🎲 New Code</button>
+                </div>
+              </div>
+              <div class="td-form-submit">
+                <button type="submit" id="tdCreateSubmitBtn" class="btn btn-primary">✨ Create Student Code</button>
+              </div>
+            </form>
+            <div id="tdCreateError" class="inline-error hidden"></div>
+            <div id="tdCreatedBanner" class="td-created-banner hidden"></div>
+          </div>
+
+          <div class="td-quick-codes-section">
+            <h4>📋 All Enrolled Student Login Codes</h4>
+            <div id="tdQuickCodesList" class="td-quick-codes-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast & Celebration Container -->

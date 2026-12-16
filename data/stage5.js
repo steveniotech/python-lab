@@ -315,7 +315,7 @@ assert a1.balance == 60 and a2.balance == 60
       syntaxCode: `import tkinter as tk
 
 window = tk.Tk()
-window.title("iO Tech App")
+window.title("io Tech Center App")
 window.geometry("350x220")
 
 def say_hello():
@@ -852,7 +852,7 @@ players = [
 
 # 1. Instant Leaderboard using sorted() with key= and reverse=True
 ranked = sorted(players, key=lambda p: p["score"], reverse=True)
-print("🏆 === iO TECH ARCADE LEADERBOARD ===")
+print("🏆 === io Tech Center ARCADE LEADERBOARD ===")
 for place, p in enumerate(ranked, start=1):
     medal = "🥇" if place == 1 else "🥈" if place == 2 else "🥉" if place == 3 else "  "
     print(f"{medal} #{place} {p['name']:8s} — {p['score']} pts")
