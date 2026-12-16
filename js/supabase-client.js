@@ -123,7 +123,9 @@ export async function fetchStudentProgress(loginCode) {
   try {
     const { data, error } = await client
       .from('student_progress')
-      .select('id, login_code, lesson_id, lesson_title, completed, xp_earned, saved_code, updated_at')
+      .select(
+        'id, login_code, lesson_id, lesson_title, completed, xp_earned, saved_code, time_spent_sec, attempts, last_error, current_step, hints_used, updated_at'
+      )
       .eq('login_code', loginCode)
       .order('lesson_id', { ascending: true });
 
@@ -148,6 +150,11 @@ export async function upsertLessonProgress({
   completed,
   xp_earned,
   saved_code,
+  time_spent_sec = 0,
+  attempts = 0,
+  last_error = null,
+  current_step = 'learn',
+  hints_used = 0,
 }) {
   if (!login_code || !lesson_id) return { ok: false, error: 'Missing login_code or lesson_id' };
 
@@ -162,6 +169,11 @@ export async function upsertLessonProgress({
       completed: Boolean(completed),
       xp_earned: Number(xp_earned || 0),
       saved_code: saved_code ?? '',
+      time_spent_sec: Math.max(0, Math.round(Number(time_spent_sec || 0))),
+      attempts: Math.max(0, Math.round(Number(attempts || 0))),
+      last_error: last_error ? String(last_error).slice(0, 300) : null,
+      current_step: String(current_step || 'learn'),
+      hints_used: Math.max(0, Math.round(Number(hints_used || 0))),
       updated_at: new Date().toISOString(),
     };
 
@@ -198,7 +210,9 @@ export async function fetchAllStudentsAndProgress() {
         .order('created_at', { ascending: false }),
       client
         .from('student_progress')
-        .select('id, login_code, lesson_id, lesson_title, completed, xp_earned, saved_code, updated_at')
+        .select(
+          'id, login_code, lesson_id, lesson_title, completed, xp_earned, saved_code, time_spent_sec, attempts, last_error, current_step, hints_used, updated_at'
+        )
         .order('lesson_id', { ascending: true }),
     ]);
 

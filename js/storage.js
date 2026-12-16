@@ -135,8 +135,12 @@ export class ProgressStore {
         exploreDone: isDone || rowXp >= 15,
         practiceDone: isDone || rowXp >= 55,
         quizDone: isDone,
-        attempts: isDone ? 1 : 0,
+        attempts: Math.max(0, Number(row.attempts || 0)),
         xpEarned: rowXp,
+        timeSpentSec: Math.max(0, Number(row.time_spent_sec || 0)),
+        lastError: isDone ? null : (row.last_error || null),
+        currentStep: row.current_step || (isDone ? 'quiz' : 'learn'),
+        hintsUsed: Math.max(0, Number(row.hints_used || 0)),
       };
 
       if (typeof row.saved_code === 'string' && row.saved_code.trim().length > 0) {
@@ -196,9 +200,52 @@ export class ProgressStore {
         quizDone: false,
         attempts: 0,
         xpEarned: 0,
+        timeSpentSec: 0,
+        lastError: null,
+        currentStep: 'learn',
+        hintsUsed: 0,
       };
+    } else {
+      const p = this.state.lessonProgress[lessonId];
+      if (typeof p.timeSpentSec !== 'number') p.timeSpentSec = 0;
+      if (typeof p.attempts !== 'number') p.attempts = 0;
+      if (typeof p.hintsUsed !== 'number') p.hintsUsed = 0;
+      if (!('lastError' in p)) p.lastError = null;
+      if (!p.currentStep) p.currentStep = 'learn';
     }
     return this.state.lessonProgress[lessonId];
+  }
+
+  addLessonTime(lessonId, deltaSec, persistNow = true) {
+    if (!lessonId || deltaSec <= 0) return;
+    const prog = this.getLessonProg(lessonId);
+    prog.timeSpentSec = (prog.timeSpentSec || 0) + deltaSec;
+    if (persistNow) this.save();
+  }
+
+  setLessonStep(lessonId, stepName) {
+    if (!lessonId || !stepName) return;
+    const prog = this.getLessonProg(lessonId);
+    if (prog.currentStep !== stepName) {
+      prog.currentStep = stepName;
+      this.save();
+    }
+  }
+
+  incrementHintsUsed(lessonId) {
+    if (!lessonId) return;
+    const prog = this.getLessonProg(lessonId);
+    prog.hintsUsed = (prog.hintsUsed || 0) + 1;
+    this.save();
+  }
+
+  recordPracticeRun(lessonId, errorSummary = null) {
+    const prog = this.getLessonProg(lessonId);
+    prog.attempts = (prog.attempts || 0) + 1;
+    if (errorSummary) {
+      prog.lastError = errorSummary;
+    }
+    this.save();
   }
 
   isLessonCompleted(lessonId) {
@@ -224,15 +271,20 @@ export class ProgressStore {
     return gainedXp;
   }
 
-  recordPracticeAttempt(lessonId, passed) {
+  recordPracticeAttempt(lessonId, passed, errorSummary = null) {
     const prog = this.getLessonProg(lessonId);
     prog.attempts = (prog.attempts || 0) + 1;
     let gainedXp = 0;
-    if (passed && !prog.practiceDone) {
-      prog.practiceDone = true;
-      gainedXp = 40;
-      prog.xpEarned = this.getLessonXp(lessonId);
-      this.state.xp += gainedXp;
+    if (passed) {
+      prog.lastError = null;
+      if (!prog.practiceDone) {
+        prog.practiceDone = true;
+        gainedXp = 40;
+        prog.xpEarned = this.getLessonXp(lessonId);
+        this.state.xp += gainedXp;
+      }
+    } else if (errorSummary) {
+      prog.lastError = errorSummary;
     }
     this.save();
     return gainedXp;
@@ -251,6 +303,7 @@ export class ProgressStore {
       gainedXp += 25;
       newlyCompleted = true;
     }
+    prog.lastError = null;
     prog.xpEarned = this.getLessonXp(lessonId);
     this.state.xp += gainedXp;
     this.save();

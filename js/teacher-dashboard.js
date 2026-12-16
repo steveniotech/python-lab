@@ -56,6 +56,27 @@ function formatDateTime(isoStr) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+export function formatDuration(totalSec) {
+  const sec = Math.max(0, Math.round(Number(totalSec || 0)));
+  if (sec < 60) return `${sec}s`;
+  const mins = Math.floor(sec / 60);
+  const remSec = sec % 60;
+  if (mins < 60) return remSec > 0 ? `${mins}m ${remSec}s` : `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const remMin = mins % 60;
+  return remMin > 0 ? `${hrs}h ${remMin}m` : `${hrs}h`;
+}
+
+function formatStepLabel(step) {
+  const map = { learn: 'Learn', explore: 'Explore', practice: 'Practice', quiz: 'Quiz' };
+  return map[String(step || 'learn').toLowerCase()] || 'Learn';
+}
+
+export function isRowStuck(row) {
+  if (!row || row.completed) return false;
+  return Number(row.attempts || 0) >= 4 || Number(row.time_spent_sec || 0) >= 600;
+}
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -65,12 +86,20 @@ function escapeHtml(str) {
 }
 
 /**
- * Compute student summary metrics from their progress rows.
+ * Compute student summary metrics & stuck-point diagnostics from their progress rows.
  */
-function computeStudentStats(student, rows) {
+export function computeStudentStats(student, rows) {
   const completedRows = rows.filter((r) => Boolean(r.completed));
   const completedIds = new Set(completedRows.map((r) => Number(r.lesson_id)));
   const totalXp = rows.reduce((sum, r) => sum + Number(r.xp_earned || 0), 0);
+  const totalTimeSec = rows.reduce((sum, r) => sum + Math.max(0, Number(r.time_spent_sec || 0)), 0);
+  const totalAttempts = rows.reduce((sum, r) => sum + Math.max(0, Number(r.attempts || 0)), 0);
+  const totalHints = rows.reduce((sum, r) => sum + Math.max(0, Number(r.hints_used || 0)), 0);
+  const avgTimeSec = rows.length > 0 ? Math.round(totalTimeSec / rows.length) : 0;
+
+  const stuckRows = rows
+    .filter((r) => isRowStuck(r))
+    .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
 
   let latestTs = null;
   for (const r of rows) {
@@ -105,6 +134,11 @@ function computeStudentStats(student, rows) {
     completedIds,
     completedCount: completedIds.size,
     totalXp,
+    totalTimeSec,
+    avgTimeSec,
+    totalAttempts,
+    totalHints,
+    stuckRows,
     latestTs,
     currentStageObj,
     nextLessonObj: currentLessonObj,
@@ -299,9 +333,7 @@ export class TeacherDashboardModal {
     const totalCompleted = this.studentsData.reduce((s, x) => s + x.completedCount, 0);
     const avgCompleted = totalStudents ? (totalCompleted / totalStudents).toFixed(1) : '0';
     const totalXp = this.studentsData.reduce((s, x) => s + x.totalXp, 0);
-    const active24h = this.studentsData.filter(
-      (x) => x.latestTs && Date.now() - new Date(x.latestTs).getTime() < 24 * 3600 * 1000
-    ).length;
+    const stuckStudentsCount = this.studentsData.filter((x) => x.stuckRows.length > 0).length;
 
     this.kpiStrip.innerHTML = `
       <div class="td-kpi-card">
@@ -316,9 +348,9 @@ export class TeacherDashboardModal {
         <span class="td-kpi-label">Total Class XP</span>
         <span class="td-kpi-value">⚡ ${totalXp.toLocaleString()}</span>
       </div>
-      <div class="td-kpi-card">
-        <span class="td-kpi-label">Active (24h)</span>
-        <span class="td-kpi-value">${active24h}</span>
+      <div class="td-kpi-card${stuckStudentsCount > 0 ? ' td-kpi-alert' : ''}">
+        <span class="td-kpi-label">Need Help (Stuck)</span>
+        <span class="td-kpi-value">${stuckStudentsCount > 0 ? `⚠️ ${stuckStudentsCount}` : '✅ 0'}</span>
       </div>
     `;
   }
@@ -360,14 +392,33 @@ export class TeacherDashboardModal {
         const pct = Math.round((s.completedCount / LESSONS.length) * 100);
         const detailHtml = isSelected ? this._buildStudentDetailHtml(s) : '';
 
+        let stuckBadgeHtml = '';
+        if (s.stuckRows.length > 0) {
+          const primary = s.stuckRows[0];
+          const extra = s.stuckRows.length > 1 ? ` (+${s.stuckRows.length - 1})` : '';
+          const tip = s.stuckRows
+            .map(
+              (r) =>
+                `L${r.lesson_id}: ${Number(r.attempts || 0)} tries, ${formatDuration(r.time_spent_sec)}`
+            )
+            .join(' | ');
+          stuckBadgeHtml = `<span class="td-stuck-badge" title="${escapeHtml(tip)}">⚠️ Stuck on L${primary.lesson_id}${extra}</span>`;
+        }
+
         return `
-          <div class="td-student-card${isSelected ? ' expanded' : ''}" data-code="${escapeHtml(s.student.login_code)}">
+          <div class="td-student-card${isSelected ? ' expanded' : ''}${s.stuckRows.length > 0 ? ' has-stuck' : ''}" data-code="${escapeHtml(s.student.login_code)}">
             <div class="td-student-row" data-toggle-code="${escapeHtml(s.student.login_code)}">
               <div class="td-col-name">
                 <span class="td-expand-chevron">${isSelected ? '▾' : '▸'}</span>
                 <div>
-                  <div class="td-student-name">${escapeHtml(s.student.student_name)}</div>
-                  <span class="td-code-pill">${escapeHtml(s.student.login_code)}</span>
+                  <div class="td-name-line">
+                    <span class="td-student-name">${escapeHtml(s.student.student_name)}</span>
+                    ${stuckBadgeHtml}
+                  </div>
+                  <div class="td-sub-meta">
+                    <span class="td-code-pill">${escapeHtml(s.student.login_code)}</span>
+                    <span class="td-time-mini" title="Total Active Practice Time">⏱ ${escapeHtml(formatDuration(s.totalTimeSec))}</span>
+                  </div>
                 </div>
               </div>
               <div class="td-col-progress">
@@ -454,22 +505,37 @@ export class TeacherDashboardModal {
               const title = row.lesson_title || lessonObj?.title || `Lesson ${lid}`;
               const hasCode = typeof row.saved_code === 'string' && row.saved_code.trim().length > 0;
               const isOpen = this.expandedCodeLessonId === lid;
+              const stuck = isRowStuck(row);
+              const timeStr = formatDuration(row.time_spent_sec);
+              const tries = Math.max(0, Number(row.attempts || 0));
+              const hints = Math.max(0, Number(row.hints_used || 0));
+              const stepLabel = formatStepLabel(row.current_step || (row.completed ? 'quiz' : 'learn'));
+              const showErr = !row.completed && Boolean(row.last_error);
 
               return `
-                <div class="td-lesson-item${isOpen ? ' open' : ''}">
+                <div class="td-lesson-item${isOpen ? ' open' : ''}${stuck ? ' stuck-row' : ''}">
                   <button type="button" class="td-lesson-item-btn" data-inspect-lesson="${lid}">
-                    <span class="td-lesson-badge">${row.completed ? '✅' : '📝'}</span>
-                    <span class="td-lesson-title">Lesson ${lid}: ${escapeHtml(title)}</span>
+                    <span class="td-lesson-badge">${row.completed ? '✅' : stuck ? '⚠️' : '📝'}</span>
+                    <span class="td-lesson-main">
+                      <span class="td-lesson-title">Lesson ${lid}: ${escapeHtml(title)}</span>
+                      <span class="td-step-pill td-step-${escapeHtml(stepLabel.toLowerCase())}">${escapeHtml(stepLabel)}</span>
+                    </span>
+                    <span class="td-diag-metric" title="Active Time Spent">⏱ ${escapeHtml(timeStr)}</span>
+                    <span class="td-diag-metric" title="Practice Attempts & Hints Opened">${tries} ${tries === 1 ? 'try' : 'tries'} · ${hints} ${hints === 1 ? 'hint' : 'hints'}</span>
                     <span class="td-lesson-xp">⚡ ${Number(row.xp_earned || 0)} XP</span>
-                    <span class="td-lesson-date">${escapeHtml(formatDateTime(row.updated_at))}</span>
-                    <span class="td-inspect-tag">${isOpen ? 'Hide Code ▴' : hasCode ? 'Inspect Code ▾' : 'No Code'}</span>
+                    <span class="td-inspect-tag">${isOpen ? 'Hide ▴' : hasCode ? 'Code ▾' : 'Details ▾'}</span>
                   </button>
+                  ${
+                    showErr
+                      ? `<div class="td-last-error-bar"><strong>Last Error:</strong> <code>${escapeHtml(row.last_error)}</code></div>`
+                      : ''
+                  }
                   ${
                     isOpen
                       ? `
                     <div class="td-code-inspector">
                       <div class="td-code-inspector-bar">
-                        <span>🐍 Saved Python Code — Lesson ${lid} (${escapeHtml(stats.student.student_name)})</span>
+                        <span>🐍 Saved Python Code — Lesson ${lid} (${escapeHtml(stats.student.student_name)}) · Updated ${escapeHtml(formatDateTime(row.updated_at))}</span>
                         <div class="td-code-inspector-actions">
                           ${
                             hasCode
@@ -495,6 +561,25 @@ export class TeacherDashboardModal {
 
     return `
       <div class="td-student-detail">
+        <div class="td-student-kpi-bar">
+          <div class="td-mini-kpi">
+            <span class="td-mini-kpi-label">⏱ Total Active Time</span>
+            <span class="td-mini-kpi-val">${escapeHtml(formatDuration(stats.totalTimeSec))}</span>
+          </div>
+          <div class="td-mini-kpi">
+            <span class="td-mini-kpi-label">📊 Avg Time / Lesson</span>
+            <span class="td-mini-kpi-val">${escapeHtml(formatDuration(stats.avgTimeSec))}</span>
+          </div>
+          <div class="td-mini-kpi">
+            <span class="td-mini-kpi-label">🔁 Total Attempts</span>
+            <span class="td-mini-kpi-val">${stats.totalAttempts}</span>
+          </div>
+          <div class="td-mini-kpi">
+            <span class="td-mini-kpi-label">💡 Hints Used</span>
+            <span class="td-mini-kpi-val">${stats.totalHints}</span>
+          </div>
+        </div>
+
         <div class="td-summary-box">
           <div class="td-summary-header">
             <span>💬 1-Click Parent Progress Summary</span>
@@ -504,7 +589,7 @@ export class TeacherDashboardModal {
         </div>
 
         <div class="td-lessons-section">
-          <h4>📂 Lesson Activity &amp; Saved Python Code (Click any lesson to inspect)</h4>
+          <h4>📂 Per-Lesson Diagnostics &amp; Saved Python Code (Click any row to inspect code)</h4>
           <div class="td-lessons-list">${lessonsListHtml}</div>
         </div>
       </div>

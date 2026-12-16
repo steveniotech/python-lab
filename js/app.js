@@ -20,6 +20,9 @@ const STAGE_COLORS = {
   5: '#ec4899',
 };
 
+const STEP_NAMES = ['learn', 'explore', 'practice', 'quiz'];
+const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // Pause active timer after 2 minutes of inactivity
+
 class PythonAcademyApp {
   constructor() {
     this.store = new ProgressStore();
@@ -29,6 +32,9 @@ class PythonAcademyApp {
     this.tkRenderer = null;
     this.teacherDashboard = null;
     this._syncTimers = new Map();
+    this._lastActivityAt = Date.now();
+    this._unsavedActiveSeconds = 0;
+    this._activeTimerId = null;
 
     this.currentLesson = null;
     this.currentStep = 0; // 0: Learn, 1: Explore, 2: Practice, 3: Quiz
@@ -129,6 +135,7 @@ class PythonAcademyApp {
   _initComponents() {
     this.editor = new CodeEditor(this.dom.codeEditorTextarea, {
       onChange: (code) => {
+        this._markActivity();
         if (this.currentLesson) {
           this.store.setSavedCode(this.currentLesson.id, this.currentEditorMode, code);
           this.scheduleCloudSync(this.currentLesson.id, { immediate: false });
@@ -187,6 +194,8 @@ class PythonAcademyApp {
     }).catch((err) => {
       this.appendTerminal(`⚠️ ${err.message}\n`, 'err');
     });
+
+    this._startActiveTimer();
   }
 
   _bindEvents() {
@@ -463,7 +472,11 @@ class PythonAcademyApp {
   loadLesson(lessonId, stepIndex = 0) {
     const lesson = getLessonById(lessonId);
     if (!lesson) return;
+    if (this.currentLesson && this.currentLesson.id !== lesson.id && this._unsavedActiveSeconds > 0) {
+      this._flushActiveTime(this.currentLesson.id);
+    }
     this.currentLesson = lesson;
+    this._unsavedActiveSeconds = 0;
     this.quizSelections = {};
     this.quizSubmitted = false;
 
@@ -534,6 +547,10 @@ class PythonAcademyApp {
   goToStep(stepIndex) {
     this.currentStep = Math.max(0, Math.min(3, stepIndex));
     this.store.state.currentStep = this.currentStep;
+    const stepName = STEP_NAMES[this.currentStep] || 'learn';
+    if (this.currentLesson) {
+      this.store.setLessonStep(this.currentLesson.id, stepName);
+    }
     this.store.save();
 
     // Switch editor code cleanly between Explore (steps 0-1) and Practice (steps 2-3)
@@ -554,6 +571,10 @@ class PythonAcademyApp {
     this.renderCurrentStep();
     this._updateFooterNav();
     this.dom.stepContent.scrollTop = 0;
+
+    if (this.currentLesson) {
+      this.scheduleCloudSync(this.currentLesson.id, { immediate: false });
+    }
   }
 
   _updateStepperUI() {
@@ -654,7 +675,7 @@ class PythonAcademyApp {
         ${hints
           .map(
             (h, i) => `
-          <details class="hint-accordion">
+          <details class="hint-accordion" data-hint-item="true">
             <summary>Hint ${i + 1}</summary>
             <div class="hint-body">${h}</div>
           </details>`
@@ -676,6 +697,15 @@ class PythonAcademyApp {
 
       container.querySelector('#practiceRunBtn').addEventListener('click', () => this.handleRunCode());
       container.querySelector('#practiceCheckBtn').addEventListener('click', () => this.handleCheckChallenge());
+      container.querySelectorAll('details[data-hint-item="true"]').forEach((detailsEl) => {
+        detailsEl.addEventListener('toggle', () => {
+          if (detailsEl.open) {
+            this._markActivity();
+            this.store.incrementHintsUsed(lesson.id);
+            this.scheduleCloudSync(lesson.id, { immediate: false });
+          }
+        });
+      });
       const loadSolBtn = container.querySelector('#loadSolutionBtn');
       if (loadSolBtn) {
         loadSolBtn.addEventListener('click', () => {
@@ -818,11 +848,19 @@ class PythonAcademyApp {
 
       if (res.error) {
         this.appendTerminal(`\n❌ ${res.error}\n`, 'err');
+        if (this.currentLesson && this.currentStep === 2) {
+          this.store.recordPracticeRun(this.currentLesson.id, this._formatOneLineError(res.error));
+          this.scheduleCloudSync(this.currentLesson.id, { immediate: true });
+        }
       } else {
         if (!res.stdout && (!res.turtleCommands || res.turtleCommands.length === 0) && !res.tkState?.created) {
           this.appendTerminal('(Program finished with no output.)\n', 'sys');
         } else {
           this.appendTerminal('\n✓ Finished running.\n', 'ok');
+        }
+        // Track practice runs as attempts too
+        if (this.currentLesson && this.currentStep === 2) {
+          this.store.recordPracticeRun(this.currentLesson.id, null);
         }
         // Award explore XP if on step 0 or 1
         if (this.currentStep <= 1 && this.currentLesson) {
@@ -863,7 +901,13 @@ class PythonAcademyApp {
         this._updateVirtualFiles(result.runRes.vfiles);
       }
 
-      const gainedXp = this.store.recordPracticeAttempt(this.currentLesson.id, result.passed);
+      const errSummary = result.passed
+        ? null
+        : this._formatOneLineError(
+            result.runRes?.error || result.message,
+            result.runRes?.error ? '' : 'Check failed: '
+          );
+      const gainedXp = this.store.recordPracticeAttempt(this.currentLesson.id, result.passed, errSummary);
       this.showCheckBanner(result.passed, result.message);
 
       if (result.passed) {
@@ -1241,6 +1285,7 @@ class PythonAcademyApp {
     if (!auth || auth.role !== 'student') return;
 
     const lesson = getLessonById(lessonId);
+    const prog = this.store.getLessonProg(lessonId);
     const practiceCode = this.store.getSavedCode(lessonId, 'practice');
     const exploreCode = this.store.getSavedCode(lessonId, 'explore');
     const savedCode = practiceCode ?? exploreCode ?? this.editor?.getValue() ?? '';
@@ -1254,6 +1299,11 @@ class PythonAcademyApp {
       completed: this.store.isLessonCompleted(lessonId),
       xp_earned: this.store.getLessonXp(lessonId),
       saved_code: savedCode,
+      time_spent_sec: prog.timeSpentSec || 0,
+      attempts: prog.attempts || 0,
+      last_error: this.store.isLessonCompleted(lessonId) ? null : (prog.lastError || null),
+      current_step: prog.currentStep || 'learn',
+      hints_used: prog.hintsUsed || 0,
     });
 
     if (res.ok) {
@@ -1261,6 +1311,62 @@ class PythonAcademyApp {
     } else {
       this._setSyncBadge('offline', res.offline ? '💾 Local Only' : '⚠️ Retry');
     }
+  }
+
+  /* ==================== SMART ACTIVE TIMER & ERROR FORMATTING ==================== */
+  _markActivity() {
+    this._lastActivityAt = Date.now();
+  }
+
+  _startActiveTimer() {
+    const bump = () => this._markActivity();
+    ['keydown', 'mousedown', 'pointerdown', 'touchstart', 'input'].forEach((evt) => {
+      window.addEventListener(evt, bump, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (this.currentLesson && this._unsavedActiveSeconds > 0) {
+          this._flushActiveTime(this.currentLesson.id);
+        }
+      } else {
+        this._markActivity();
+      }
+    });
+
+    this._activeTimerId = setInterval(() => {
+      if (!this.currentLesson) return;
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - this._lastActivityAt > IDLE_TIMEOUT_MS) return;
+
+      this._unsavedActiveSeconds += 1;
+      const shouldSaveLocal = this._unsavedActiveSeconds % 5 === 0;
+      this.store.addLessonTime(this.currentLesson.id, 1, shouldSaveLocal);
+
+      if (this._unsavedActiveSeconds % 30 === 0) {
+        this.scheduleCloudSync(this.currentLesson.id, { immediate: true });
+      }
+    }, 1000);
+  }
+
+  _flushActiveTime(lessonId) {
+    this._unsavedActiveSeconds = 0;
+    this.store.save();
+    this.scheduleCloudSync(lessonId, { immediate: true });
+  }
+
+  _formatOneLineError(rawErr, prefix = '') {
+    if (!rawErr) return null;
+    const lines = String(rawErr)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const core = lines.length > 0 ? lines[lines.length - 1] : String(rawErr).trim();
+    const cleaned = core.replace(/^Your code ran into an error:\s*/i, '').replace(/\s+/g, ' ');
+    const full = prefix && !cleaned.toLowerCase().startsWith(prefix.toLowerCase())
+      ? `${prefix}${cleaned}`
+      : cleaned;
+    return full.slice(0, 220);
   }
 
   _escapeHtml(str) {
